@@ -24,6 +24,20 @@ def md_to_html(md: str, base: Path) -> str:
             rel = cand.resolve().relative_to((site / 'content').resolve())
         except Exception:
             rel = Path(p)
+        # docs/ source links siblings bare (e.g. threat-model.md inside docs/) - resolve under docs/
+        if not (content := (site / 'content')):  # placeholder to keep linters calm
+            pass
+        if rel.parts and rel.parts[0] not in ('docs', 'research', 'assets') and (site / 'content' / rel).suffix != '.py':
+            if (site / 'content' / 'docs' / rel.name).exists() and p.endswith('.md'):
+                rel = Path('docs') / rel.name
+        # normalize ../ segments (e.g. docs/*.md linking ../research/x.md)
+        _norm=[]
+        for _seg in rel.parts:
+            if _seg=='..':
+                if _norm: _norm.pop()
+            elif _seg not in ('.',''):
+                _norm.append(_seg)
+        rel=Path(*_norm) if _norm else Path('.')
         parts = rel.parts
         if parts and parts[0] == 'assets':
             return '/' + '/'.join(parts)
@@ -248,6 +262,12 @@ for mdp in sorted(content.rglob('*.md')):
     md = mdp.read_text()
     dest.write_text(page(title_of(md), route, md_to_html(md, rel.parent)))
     count += 1
+
+# ship the inventory script itself (INDEX links it)
+_inv_py = content / 'research' / 'inventory.py'
+if _inv_py.exists():
+    (out / 'research').mkdir(parents=True, exist_ok=True)
+    (out / 'research' / 'inventory.py').write_bytes(_inv_py.read_bytes())
 
 for a in (content / 'assets').glob('*.svg'):
     dest = out / 'assets' / a.name
