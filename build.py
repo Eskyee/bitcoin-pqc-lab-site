@@ -151,6 +151,9 @@ def icon(name):
         'book': '<path d="M2 4h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2ZM22 4h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7Z"/>',
         'flask': '<path d="M9 3h6M10 3v6L4.5 18a1.4 1.4 0 0 0 1.2 2h12.6a1.4 1.4 0 0 0 1.2-2L14 9V3"/><path d="M7 15h10"/>',
         'play': '<path d="m8 5 11 7-11 7Z" fill="currentColor" stroke="none"/>',
+        'sun': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/>',
+        'moon': '<path d="M20.9 13.1A9 9 0 1 1 10.9 3.1a7 7 0 0 0 10 10Z"/>',
+        'monitor': '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
     }
     return f'<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{paths[name]}</svg>'
 
@@ -221,6 +224,13 @@ def toc(body_html):
     return '<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p>' + ''.join(links) + '</nav>'
 
 
+def theme_switcher():
+    options = [('system', 'System', 'monitor'), ('light', 'Light', 'sun'), ('dark', 'Dark', 'moon')]
+    choices = ''.join(f'<button class="theme-option" type="button" data-theme-choice="{value}" aria-pressed="false">{icon(glyph)}<span>{label}</span><span class="option-check">{icon("check")}</span></button>' for value, label, glyph in options)
+    symbols = ''.join(f'<span class="theme-symbol" data-theme-symbol="{value}">{icon(glyph)}</span>' for value, _label, glyph in options)
+    return f'<details class="theme-switcher" id="theme-switcher"><summary class="icon-button" id="theme-summary" aria-label="Theme: System" title="Theme: System">{symbols}</summary><div class="theme-options" role="group" aria-label="Appearance">{choices}</div></details>'
+
+
 def site_header(route, home=False):
     nav_items = [('Tour', '/TOUR.html', {'TOUR.html'}), ('Research', '/index-page.html', {'index-page.html', 'README.html'}), ('Migration', '/docs/migration-options.html', {'docs/migration-options.html', 'docs/decision-paper.html'})]
     links = []
@@ -231,7 +241,7 @@ def site_header(route, home=False):
     return f'''<header class="site-header"><div class="header-inner">
 {menu}<a class="brand" href="/">{brand()}</a>
 <nav class="primary-nav" aria-label="Primary">{''.join(links)}</nav>
-<div class="header-actions"><button class="search-trigger" id="search-open" type="button" aria-label="Search documentation" aria-haspopup="dialog">{icon('search')}<span>Search</span><kbd>⌘ K</kbd></button>
+<div class="header-actions"><button class="search-trigger" id="search-open" type="button" aria-label="Search documentation" aria-haspopup="dialog">{icon('search')}<span>Search</span><kbd>⌘ K</kbd></button>{theme_switcher()}
 <a class="icon-button header-github" href="https://github.com/Eskyee/bitcoin-pqc-lab" target="_blank" rel="noreferrer" aria-label="GitHub repository">{icon('github')}</a></div>
 </div></header>'''
 
@@ -278,7 +288,15 @@ def page(title, route, body_html, home=False):
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<meta name="theme-color" content="#ffffff"/>
+<meta name="theme-color" id="theme-color" content="#ffffff"/>
+<script>(function () {{
+  var preference = 'system';
+  try {{ var saved = localStorage.getItem('pqc-theme'); if (['system', 'light', 'dark'].includes(saved)) preference = saved; }} catch (e) {{}}
+  var dark = preference === 'dark' || (preference === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.themePreference = preference;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.getElementById('theme-color').content = dark ? '#0a0a0a' : '#ffffff';
+}})();</script>
 <meta name="description" content="bitcoin-pqc-lab — measured research on Bitcoin and post-quantum cryptography. Verify before trusting."/>
 <title>{html.escape(title)} · bitcoin-pqc-lab</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%23171717%22/><text x=%2250%22 y=%2268%22 font-size=%2262%22 text-anchor=%22middle%22 fill=%22%23ffffff%22 font-family=%22sans-serif%22>B</text></svg>"/>

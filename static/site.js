@@ -33,6 +33,49 @@
     link.addEventListener('click', () => setMenu(false));
   });
 
+  const themeSwitcher = document.getElementById('theme-switcher');
+  const themeSummary = document.getElementById('theme-summary');
+  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+  const themeChoices = [...document.querySelectorAll('[data-theme-choice]')];
+
+  function applyTheme(preference = 'system', persist = false) {
+    if (!['system', 'light', 'dark'].includes(preference)) preference = 'system';
+    const dark = preference === 'dark' || (preference === 'system' && systemTheme.matches);
+    const root = document.documentElement;
+    root.dataset.themePreference = preference;
+    root.dataset.theme = dark ? 'dark' : 'light';
+    const themeColor = document.getElementById('theme-color');
+    if (themeColor) themeColor.content = dark ? '#0a0a0a' : '#ffffff';
+    const label = `Theme: ${preference[0].toUpperCase()}${preference.slice(1)}`;
+    themeSummary?.setAttribute('aria-label', label);
+    themeSummary?.setAttribute('title', label);
+    themeChoices.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === preference)));
+    if (persist) {
+      try {
+        if (preference === 'system') localStorage.removeItem('pqc-theme');
+        else localStorage.setItem('pqc-theme', preference);
+      } catch (_) {}
+    }
+  }
+
+  applyTheme(document.documentElement.dataset.themePreference);
+  systemTheme.addEventListener('change', () => {
+    if (document.documentElement.dataset.themePreference === 'system') applyTheme('system');
+  });
+  themeChoices.forEach((button) => {
+    button.addEventListener('click', () => {
+      applyTheme(button.dataset.themeChoice, true);
+      themeSwitcher.open = false;
+      themeSummary.focus();
+    });
+  });
+  document.addEventListener('click', (event) => {
+    if (themeSwitcher?.open && !themeSwitcher.contains(event.target)) themeSwitcher.open = false;
+  });
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'pqc-theme') applyTheme(event.newValue || 'system');
+  });
+
   const dialog = document.getElementById('search-dialog');
   const searchInput = document.getElementById('search-input');
   const resultsHost = document.getElementById('search-results');
@@ -128,6 +171,7 @@
   async function openSearch(initialQuery = '') {
     if (!dialog || !searchInput) return;
     setMenu(false);
+    if (themeSwitcher) themeSwitcher.open = false;
     if (!dialog.open) dialog.showModal();
     searchInput.value = initialQuery;
     searchInput.focus();
@@ -162,6 +206,10 @@
 
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
+      if (themeSwitcher?.open) {
+        themeSwitcher.open = false;
+        themeSummary?.focus();
+      }
       if (dialog?.open) {
         event.preventDefault();
         dialog.close();
