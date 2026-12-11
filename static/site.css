@@ -496,6 +496,21 @@ kbd {
 .benchmark-table td { white-space: nowrap; }
 .benchmark-estimate { margin: var(--space-4) 0 0 !important; color: var(--terminal-muted); }
 
+.quantum-body { padding: var(--space-5); }
+.quantum-scenarios { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+.quantum-scenarios button { min-height: 40px; padding: 0 var(--space-3); border: 1px solid var(--terminal-border); border-radius: var(--radius-lg); background: var(--terminal-panel); color: var(--terminal-muted); font-family: var(--font-mono); cursor: pointer; }
+.quantum-scenarios button:hover { color: var(--terminal-text); }
+.quantum-scenarios button[aria-pressed="true"] { border-color: var(--terminal-text); background: var(--terminal-text); color: var(--terminal-bg); }
+.quantum-scenarios button:focus-visible { outline-color: var(--terminal-text); }
+.quantum-flow { margin-bottom: var(--space-4); padding: var(--space-4); border: 1px solid var(--terminal-border); border-radius: var(--radius-lg); background: var(--terminal-panel); text-align: center; }
+.quantum-flow code { display: block; padding: 0; border: 0; background: transparent; color: var(--terminal-text); overflow-wrap: anywhere; }
+.quantum-state { margin: 0; border: 1px solid var(--terminal-border); border-radius: var(--radius-lg); }
+.quantum-state > div { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: var(--space-4); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--terminal-border); }
+.quantum-state > div:last-child { border-bottom: 0; }
+.quantum-state dt { color: var(--terminal-muted); }
+.quantum-state dd { margin: 0; color: var(--terminal-text); }
+.quantum-note { margin: var(--space-4) 0 0 !important; color: var(--terminal-muted); }
+
 /* Documentation shell */
 .docs-shell {
   display: grid;
@@ -756,6 +771,7 @@ tr:last-child td { border-bottom: 0; }
   .sha-register-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sha-round-heading { align-items: flex-start; flex-direction: column; gap: var(--space-1); }
   .benchmark-controls { align-items: stretch; flex-direction: column; }
+  .quantum-state > div { grid-template-columns: 1fr; gap: var(--space-1); }
   .hasher-body > label { flex-direction: column; gap: var(--space-1); }
   .nibble-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .nibble-grid span { aspect-ratio: auto; min-height: 32px; }

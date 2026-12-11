@@ -85,6 +85,16 @@ def live_hasher(instance):
 </div></div>'''
 
 
+def quantum_exposure_map():
+    return '''<div class="terminal-window quantum-terminal" data-quantum-map>
+<div class="terminal-titlebar"><div class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></div><span>threat-map — exposure model · no attack execution</span><span class="terminal-local">CONCEPTUAL</span></div>
+<div class="quantum-body"><div class="quantum-scenarios" role="group" aria-label="Output exposure scenario">
+<button type="button" data-exposure="hidden" aria-pressed="false">Hash-hidden, unspent</button><button type="button" data-exposure="exposed" aria-pressed="true">Exposed on-chain</button><button type="button" data-exposure="race" aria-pressed="false">In mempool now</button></div>
+<div class="quantum-flow"><code>P = kG  →  Shor / ECDLP  →  recover k  →  produce signature</code></div>
+<dl class="quantum-state"><div><dt>Public-key input</dt><dd data-quantum-field="public">Published: P = kG, or Taproot’s tweaked Q</dd></div><div><dt>Shor applicability</dt><dd data-quantum-field="shor">Mathematically applicable once a CRQC exists</dd></div><div><dt>What recovery enables</dt><dd data-quantum-field="result">A valid signature under the recovered scalar</dd></div><div><dt>Time constraint</dt><dd data-quantum-field="window">Long exposure: as long as that key still controls an unspent output</dd></div></dl>
+<p class="quantum-note">This map executes no quantum algorithm and attacks no key. It shows which input Shor needs and how the exposure window changes the threat.</p></div></div>'''
+
+
 def performance_lab():
     return '''<div class="terminal-window benchmark-terminal" data-benchmark>
 <div class="terminal-titlebar"><div class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></div><span>benchmark — this device · fixed 33-byte input</span><span class="terminal-local">NO ANIMATION</span></div>
@@ -138,6 +148,17 @@ h = t1 + t2;</code></pre></div>
 </tbody></table></div>
 <p>These are order-of-magnitude classical illustrations using an assumed trillion operations per second—not claims about a particular machine or forecasts. Attack costs, memory, parallelism, and implementation matter.</p>
 <p>Quantum computing changes the exposed-key problem: Shor’s algorithm targets elliptic-curve keys in polynomial time on a sufficiently capable fault-tolerant quantum computer. It is not a method for extracting a public key from a hash that has not been revealed. Idealized Grover search gives hashes only a quadratic generic speedup, still with enormous implementation costs and no defensible arrival date. See the lab’s <a href="/docs/threat-model.html">threat model</a> for sourced constraints rather than timeline guesses.</p>
+<h2 id="how-quantum-breaks">How quantum could break it one day</h2>
+<p><strong>No defensible year can be assigned.</strong> A sufficiently capable cryptographically relevant quantum computer would not “reverse SHA-256.” It would take an available public point and solve the elliptic-curve discrete-log problem: given <code>P = kG</code>, recover the secret scalar <code>k</code>.</p>
+{quantum_exposure_map()}
+<ol><li><strong>Obtain the public key.</strong> P2PK publishes it in the output. Taproot publishes the tweaked output key <code>Q</code>. Reused addresses and spent-from keys can remain exposed. A previously hash-hidden key is normally revealed while spending.</li><li><strong>Run Shor’s algorithm on fault-tolerant hardware.</strong> Quantum arithmetic evaluates the group operation in superposition; interference and quantum Fourier/period-finding techniques recover the discrete-log relation. This is not a conventional machine trying every scalar one by one.</li><li><strong>Use the recovered scalar like the owner would.</strong> The attacker can produce an otherwise valid signature for a spending transaction. Verification has no way to label that signature “quantum.” There is no need to reverse the address encoding, break the block hash, rewrite history, or control the network.</li></ol>
+<h3 id="why-error-correction-matters">Why error correction matters</h3>
+<p>Physical qubits are noisy. A practical attack needs quantum error correction, reliable logical qubits, synthesized non-Clifford gates, and enough coherent runtime to finish the circuit. More physical qubits alone do not imply a successful attack, and circuit size does not directly tell wall-clock speed.</p>
+<div class="tablewrap"><table><thead><tr><th>Published model</th><th>Logical / gate resources</th><th>Physical wall-clock context</th></tr></thead><tbody><tr><td>Roetteler et al. 2017 · P-256</td><td>2,330 logical qubits; ≈126 billion Toffoli gates</td><td>No wall-clock estimate</td></tr><tr><td>Häner et al. 2026 · secp256k1</td><td>1,462 logical qubits; ≈40 million Toffoli gates</td><td>≈25.7 days on their trapped-ion mapping, at ≈19,397 physical qubits and stated success assumptions</td></tr></tbody></table></div>
+<p>These models are not direct measurements of an existing secp256k1 break, and their resources are not interchangeable across architectures. Read the <a href="/research/mempool-race.html">sourced race analysis</a> for newer configurations, alternative mappings, and why optimistic physical estimates can still change by orders of magnitude.</p>
+<h3 id="long-versus-short-exposure">Long versus short exposure</h3>
+<p>An already exposed unspent key gives an attacker time until the owner moves the coin. The mempool race is harder: the public key appears in the unconfirmed spend, so the attacker must recover the scalar and get a competing spend confirmed first—normally a minutes-scale requirement. Hash hiding only delays exposure; it is not a post-quantum signature scheme.</p>
+<p>A quantum attack on exposed keys would be theft from those keys, not a takeover of Bitcoin consensus or proof-of-work. Grover-style generic hash search gets only a quadratic speedup and does not collapse address hashing into an immediate break. For mitigation boundaries, see the <a href="/docs/address-types.html">address guide</a>, <a href="/docs/threat-model.html">threat model</a>, and <a href="/docs/migration-options.html">migration options</a>.</p>
 <h2 id="try-the-hasher">Try SHA-256 yourself</h2>
 <p>This hasher encodes your input as UTF-8 and uses the browser’s Web Crypto implementation. Change one character and compare the 64 hexadecimal nibbles and 256 output bits.</p>
 {live_hasher('lab-hasher')}

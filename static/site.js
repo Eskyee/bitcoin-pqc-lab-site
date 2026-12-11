@@ -440,6 +440,39 @@
     selectStage(0);
   });
 
+  document.querySelectorAll('[data-quantum-map]').forEach((lab) => {
+    const scenarios = {
+      hidden: {
+        public: 'Only a hash is public while the output remains unspent',
+        shor: 'No public point is available as Shor’s discrete-log input',
+        result: 'There is no direct exposed-key recovery path in this state',
+        window: 'Temporary protection only; the public key is normally revealed when spending',
+      },
+      exposed: {
+        public: 'Published: P = kG, or Taproot’s tweaked Q',
+        shor: 'Mathematically applicable once a CRQC exists',
+        result: 'A valid signature under the recovered scalar',
+        window: 'Long exposure: as long as that key still controls an unspent output',
+      },
+      race: {
+        public: 'The spending transaction has just broadcast the public key',
+        shor: 'The attacker must recover k before the honest spend confirms',
+        result: 'A competing valid spend of the same inputs, then a race for confirmation',
+        window: 'Short exposure: minutes-scale derivation, fee ordering, propagation, and block timing',
+      },
+    };
+    const buttons = [...lab.querySelectorAll('[data-exposure]')];
+    buttons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const scenario = scenarios[button.dataset.exposure];
+        buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        Object.entries(scenario).forEach(([field, value]) => {
+          lab.querySelector(`[data-quantum-field="${field}"]`).textContent = value;
+        });
+      });
+    });
+  });
+
   document.querySelectorAll('[data-benchmark]').forEach((lab) => {
     const engine = window.PqcKeyEngine;
     const run = lab.querySelector('[data-benchmark-run]');
