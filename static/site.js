@@ -20,6 +20,21 @@
   }
 
   syncSidebarAccess();
+  if (sidebar) {
+    try {
+      const savedScroll = Number(sessionStorage.getItem('pqc-sidebar-scroll') || 0);
+      sidebar.scrollTop = Number.isFinite(savedScroll) ? savedScroll : 0;
+    } catch (_) {}
+    let saveScrollPending = false;
+    sidebar.addEventListener('scroll', () => {
+      if (saveScrollPending) return;
+      saveScrollPending = true;
+      requestAnimationFrame(() => {
+        try { sessionStorage.setItem('pqc-sidebar-scroll', String(sidebar.scrollTop)); } catch (_) {}
+        saveScrollPending = false;
+      });
+    }, { passive: true });
+  }
   mobileNavigation.addEventListener('change', () => {
     body.classList.remove('nav-open');
     menuButton?.setAttribute('aria-expanded', 'false');
@@ -264,6 +279,104 @@
     }, { passive: true });
     updateToc();
   }
+
+  document.querySelectorAll('[data-key-lab]').forEach((lab) => {
+    const tabs = [...lab.querySelectorAll('[data-lab-tab]')];
+    const panels = [...lab.querySelectorAll('[data-terminal-panel]')];
+    const next = lab.querySelector('[data-lab-next]');
+    const stage = lab.querySelector('.terminal-stage');
+    let current = 0;
+
+    function selectStage(index, focusTab = false) {
+      current = (index + tabs.length) % tabs.length;
+      tabs.forEach((tab, i) => {
+        const selected = i === current;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        panels[i].hidden = !selected;
+      });
+      const label = tabs[current].getAttribute('aria-label').replace(/^Stage \d+: /, '');
+      stage.textContent = `${current + 1} / ${tabs.length} · ${label}`;
+      next.textContent = current === tabs.length - 1 ? 'Restart pipeline' : 'Next stage';
+      if (focusTab) tabs[current].focus();
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectStage(index));
+      tab.addEventListener('keydown', (event) => {
+        let destination;
+        if (event.key === 'ArrowRight') destination = current + 1;
+        else if (event.key === 'ArrowLeft') destination = current - 1;
+        else if (event.key === 'Home') destination = 0;
+        else if (event.key === 'End') destination = tabs.length - 1;
+        else return;
+        event.preventDefault();
+        selectStage(destination, true);
+      });
+    });
+    next?.addEventListener('click', () => selectStage(current + 1));
+    selectStage(0);
+  });
+
+  document.querySelectorAll('[data-live-hasher]').forEach((lab) => {
+    const input = lab.querySelector('textarea');
+    const size = lab.querySelector('[data-input-size]');
+    const nibbles = lab.querySelector('[data-nibbles]');
+    const digestText = lab.querySelector('[data-digest-text]');
+    const binary = lab.querySelector('[data-binary]');
+    const copy = lab.querySelector('[data-copy-digest]');
+    const privacy = lab.querySelector('.hasher-privacy');
+    const encoder = new TextEncoder();
+    let revision = 0;
+    let currentDigest = digestText.textContent;
+    let copyTimer;
+
+    function renderDigest(hex) {
+      currentDigest = hex;
+      const cells = document.createDocumentFragment();
+      [...hex].forEach((character) => {
+        const cell = document.createElement('span');
+        cell.textContent = character;
+        cells.append(cell);
+      });
+      nibbles.replaceChildren(cells);
+      digestText.textContent = hex;
+      const bits = [...hex].map((character) => Number.parseInt(character, 16).toString(2).padStart(4, '0')).join('');
+      binary.textContent = bits.match(/.{1,64}/g).join('\n');
+    }
+
+    async function hashInput() {
+      const currentRevision = ++revision;
+      const bytes = encoder.encode(input.value);
+      size.textContent = `${bytes.length} byte${bytes.length === 1 ? '' : 's'}`;
+      nibbles.setAttribute('aria-busy', 'true');
+      try {
+        if (!window.crypto?.subtle) throw new Error('Web Crypto unavailable');
+        const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+        if (currentRevision !== revision) return;
+        const hex = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+        renderDigest(hex);
+        privacy.textContent = 'Computed in your browser. Nothing is sent anywhere. Never paste a real seed phrase or private key.';
+      } catch (_) {
+        if (currentRevision === revision) privacy.textContent = 'Live hashing is unavailable in this browser context. Try a current browser over HTTPS.';
+      } finally {
+        if (currentRevision === revision) nibbles.setAttribute('aria-busy', 'false');
+      }
+    }
+
+    input.addEventListener('input', hashInput);
+    copy?.addEventListener('click', async () => {
+      clearTimeout(copyTimer);
+      try {
+        await navigator.clipboard.writeText(currentDigest);
+        copy.textContent = 'Copied';
+      } catch (_) {
+        copy.textContent = 'Copy failed';
+      }
+      copyTimer = setTimeout(() => { copy.textContent = 'Copy digest'; }, 1000);
+    });
+    hashInput();
+  });
 
   document.querySelectorAll('.ytfacade').forEach((button) => {
     button.addEventListener('click', () => {

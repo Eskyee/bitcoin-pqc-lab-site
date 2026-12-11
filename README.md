@@ -22,6 +22,7 @@ Known trap: `INDEX.html` vs `index.html` are the same file on case-insensitive A
 | Path | What |
 | --- | --- |
 | `build.py` | Static generator: markdown → styled pages, sidebar nav, clean URLs |
+| `lab.py` | Reproducible key-lab content and fixed vectors, using Python stdlib hashes |
 | `static/` | Vercel tokens, shadcn-compatible primitives, theme/search/menu interactions, self-hosted Geist fonts |
 | `sync.sh` / `deploy.sh` | Repo→site sync + one-command verified deploy |
 | `content/` | Synced copy of the research repo (regenerate with `./sync.sh`; do not edit by hand) |

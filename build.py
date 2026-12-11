@@ -4,6 +4,7 @@ Reads synced content/ (run sync.sh first), writes dist/*.html + assets. Homepage
 INDEX.md builds to /index-page (clean URL), never overwrites the homepage."""
 from pathlib import Path
 import re, html, shutil
+from lab import home_key_lab, deep_dive_body, SEARCH_TEXT
 
 site = Path(__file__).resolve().parent
 content = site / 'content'
@@ -118,7 +119,7 @@ def md_to_html(md: str, base: Path) -> str:
 
 NAV = [
     ("Start", [("Tour (60s)", "TOUR.html"), ("Index", "index-page.html"), ("FAQ", "FAQ.html"), ("Progress", "PROGRESS.html")]),
-    ("Threat & keys", [("Threat model", "docs/threat-model.html"), ("Address types", "docs/address-types.html"), ("Key history", "docs/bitcoin-key-history.html"), ("Satoshi vision", "docs/satoshi-vision.html")]),
+    ("Threat & keys", [("Threat model", "docs/threat-model.html"), ("Address types", "docs/address-types.html"), ("Key history", "docs/bitcoin-key-history.html"), ("Key & SHA-256 lab", "docs/key-lab.html"), ("Satoshi vision", "docs/satoshi-vision.html")]),
     ("Standards & costs", [("Standards", "docs/standards.html"), ("Fee economics", "docs/fee-economics.html"), ("Benchmarks", "research/benchmarks.html"), ("Size reproduction", "research/size-reproduction.html")]),
     ("Deep dives", [("Schemes", "docs/schemes-deep-dive.html"), ("NIST competition", "docs/nist-competition.html"), ("Taproot vs P2MR", "docs/taproot-p2mr-deep-dive.html"), ("Signatures vs KEM", "docs/signatures-vs-kem.html"), ("Rewrite or patch?", "docs/rewrite-or-patch.html"), ("Boards & creators", "docs/boards-and-creators.html"), ("Curves & weaknesses", "docs/curves-and-weaknesses.html"), ("bk curves paper", "docs/bk-curves-and-classical-break-claims.html"), ("Other candidates", "docs/other-candidates.html")]),
     ("Migration", [("Migration options", "docs/migration-options.html"), ("Decision paper", "docs/decision-paper.html"), ("Open questions", "docs/open-questions.html")]),
@@ -162,7 +163,7 @@ def brand():
     mark = '<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>'
     return mark + '<span class="brand-name">bitcoin-pqc-lab</span>'
 
-READING_ORDER = ['TOUR.html','README.html','docs/threat-model.html','docs/address-types.html','docs/bitcoin-key-history.html','docs/standards.html','docs/fee-economics.html','research/benchmarks.html','docs/nist-competition.html','docs/history-and-references.html','docs/taproot-p2mr-deep-dive.html','docs/migration-options.html','docs/decision-paper.html','docs/rewrite-or-patch.html','docs/satoshi-vision.html','docs/bk-curves-and-classical-break-claims.html','docs/schemes-deep-dive.html','docs/curves-and-weaknesses.html','docs/other-candidates.html','docs/signatures-vs-kem.html','docs/boards-and-creators.html','docs/sources.html','docs/open-questions.html']
+READING_ORDER = ['TOUR.html','README.html','docs/threat-model.html','docs/address-types.html','docs/bitcoin-key-history.html','docs/key-lab.html','docs/standards.html','docs/fee-economics.html','research/benchmarks.html','docs/nist-competition.html','docs/history-and-references.html','docs/taproot-p2mr-deep-dive.html','docs/migration-options.html','docs/decision-paper.html','docs/rewrite-or-patch.html','docs/satoshi-vision.html','docs/bk-curves-and-classical-break-claims.html','docs/schemes-deep-dive.html','docs/curves-and-weaknesses.html','docs/other-candidates.html','docs/signatures-vs-kem.html','docs/boards-and-creators.html','docs/sources.html','docs/open-questions.html']
 LABELS = {}
 for _sec, _items in NAV:
     for _label, _href in _items:
@@ -280,7 +281,7 @@ def page(title, route, body_html, home=False):
     section = next((sec for sec, items in NAV if any(href == route for _label, href in items)), 'Research')
     breadcrumb = f'<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="/">Lab</a>{icon("chevron-right")}<span>{html.escape(section)}</span></nav>'
     if home:
-        main = f'<main id="main" class="home-main">{home_hero()}{home_features()}<section class="home-tour"><div class="home-tour-inner"><h2 class="home-tour-title">The 60-second tour</h2><article class="prose">{body_html}{youtube_facades(route)}</article></div></section></main>'
+        main = f'<main id="main" class="home-main">{home_hero()}{home_features()}{home_key_lab()}<section class="home-tour"><div class="home-tour-inner"><h2 class="home-tour-title">The 60-second tour</h2><article class="prose">{body_html}{youtube_facades(route)}</article></div></section></main>'
     else:
         main = f'''<div class="docs-shell"><aside class="sidebar" id="docs-sidebar" aria-label="Documentation"><div class="sidebar-inner"><div class="sidebar-header"><strong>Documentation</strong><button class="icon-button" id="menu-close" type="button" aria-label="Close documentation menu">{icon('close')}</button></div><nav>{sidebar(route)}</nav></div></aside>
 <button class="sidebar-backdrop" type="button" aria-label="Close documentation menu" tabindex="-1"></button>
@@ -320,6 +321,8 @@ home_tour_html = re.sub(r'^<h1[^>]*>.*?</h1>\s*', '', tour_html, count=1)
 homepage_html = page('60-second tour', 'TOUR.html', home_tour_html, home=True)
 (out / 'index.html').write_text(homepage_html)
 (out / 'TOUR.html').write_text(page('60-second tour', 'TOUR.html', tour_html))
+(out / 'docs').mkdir(parents=True, exist_ok=True)
+(out / 'docs' / 'key-lab.html').write_text(page('Inside a Bitcoin key', 'docs/key-lab.html', deep_dive_body()))
 
 count = 0
 for mdp in sorted(content.rglob('*.md')):
@@ -366,10 +369,11 @@ for _mdp in sorted(content.rglob('*.md')):
     _plain=re.sub(r'[^a-z0-9 ]',' ', _text.lower())
     _words=[w for w in _plain.split() if len(w)>2]
     _sidx.append({'t':_title,'u':'/'+_route,'w':' '.join(sorted(set(_words)))})
+_sidx.append({'t':'Inside a Bitcoin key: secp256k1 & SHA-256','u':'/docs/key-lab.html','w':SEARCH_TEXT})
 (out/'search-index.json').write_text(_json.dumps(_sidx))
 # favicon.ico (PNG-in-ICO) so /favicon.ico stops 404ing
 import struct as _st
 _png = bytes.fromhex('89504e470d0a1a0a0000000d49484452000000100000001008060000001ff3b61d0000000a49444154789c63606060c0c0000000000040001a1a0a2e0000000049454e44ae426082')
 (out/'favicon.ico').write_bytes(_st.pack('<HHH',0,1,1)+_st.pack('<BBBBHHII',16,16,0,0,1,32,len(_png),22)+_png)
 
-print('pages built:', count + 2, 'search entries:', len(_sidx))
+print('pages built:', count + 3, 'search entries:', len(_sidx))
