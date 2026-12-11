@@ -276,7 +276,7 @@ def home_features():
         ('book', 'Evaluate migration', 'Understand the trade-offs: block space, fees, activation risk, and coins that cannot move themselves.', '/docs/decision-paper.html', 'Read the decision paper'),
     ]
     content = ''.join(f'<a class="research-card" href="{href}"><span class="card-icon">{icon(glyph)}</span><h3>{title}</h3><p>{copy}</p><span class="card-link">{label} {icon("arrow-right")}</span></a>' for glyph, title, copy, href, label in cards)
-    return f'<section class="home-section" aria-labelledby="research-title"><div class="section-heading"><h2 id="research-title">Follow the evidence.</h2><p>Start with the threat, inspect the measurements, then evaluate the migration paths.</p></div><div class="research-grid">{content}</div></section>'
+    return f'<section class="home-section" aria-labelledby="research-title"><div class="section-heading"><h2 id="research-title">Follow the evidence.</h2><p>Start with the threat, inspect the measurements, then evaluate the migration paths.</p></div><div class="research-grid">{content}</div><div class="home-chill-link"><span>Prefer long-form interviews and explainers?</span><a href="/resources/chill.html">Open the chill-out room</a></div></section>'
 
 
 def page(title, route, body_html, home=False):

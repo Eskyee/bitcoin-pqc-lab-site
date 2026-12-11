@@ -382,6 +382,8 @@ kbd {
 .research-card h3 { margin: 0 0 var(--space-2); font-size: var(--text-body); font-weight: 600; }
 .research-card p { flex: 1; margin: 0 0 var(--space-6); color: var(--text-muted); }
 .card-link { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 500; }
+.home-chill-link { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-6); color: var(--text-muted); }
+.home-chill-link a { color: var(--text); font-weight: 500; }
 .home-tour { border-top: 1px solid var(--border); background: var(--surface); }
 .home-tour-inner { max-width: 800px; margin: 0 auto; padding: var(--space-20) var(--space-6); }
 .home-tour .prose { max-width: none; }
@@ -820,6 +822,7 @@ tr:last-child td { border-bottom: 0; }
   .resource-topic-links, .media-grid { grid-template-columns: 1fr; }
   .resource-topic-links a { min-height: 0; }
   .resource-topic-links strong { margin-top: var(--space-6); }
+  .home-chill-link { align-items: flex-start; flex-direction: column; gap: var(--space-2); }
 }
 
 @media (prefers-reduced-motion: reduce) {
