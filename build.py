@@ -219,8 +219,8 @@ for _sec, _items in NAV:
 
 # --- YouTube embeds (privacy-lite thumbnail facade; click/tap loads player) ---
 YOUTUBE_EMBEDS = {
-    "TOUR.html": [("HlJtscjvZqc", "The Real Quantum Threat to Bitcoin - Swan (Cory Klippsten)")],
-    "docs/threat-model.html": [("HlJtscjvZqc", "The Real Quantum Threat to Bitcoin - Swan (Cory Klippsten)")],
+    "TOUR.html": [("E5GrgcyoA3o", "NIST's PQC Standardization Explained - Full Conversation (SandboxAQ)")],
+    "docs/threat-model.html": [("E5GrgcyoA3o", "NIST's PQC Standardization Explained - Full Conversation (SandboxAQ)")],
     "docs/standards.html": [("E5GrgcyoA3o", "NIST PQC Standardization Explained - SandboxAQ"), ("_MoRcYLN-7U", "Post Quantum Cryptography - Computerphile")],
     "docs/taproot-p2mr-deep-dive.html": [("gF4Mkkhyz1Q", "MIT OCW 16. MAST, Taproot, Graftroot"), ("1gRCVLgkyAE", "Taproot and Schnorr Workshop Intro - Bitcoin Optech")],
     "docs/schemes-deep-dive.html": [("JvqUS8Ai87g", "Dilithium Signatures (ML-DSA)"), ("caLRQfGOElY", "Falcon signatures (FN-DSA)")],
