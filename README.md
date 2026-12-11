@@ -1,0 +1,33 @@
+# bitcoin-pqc-lab-site
+
+Live docs site for [bitcoin-pqc-lab](https://github.com/Eskyee/bitcoin-pqc-lab) — clean black documentation (sidebar + reading column), built from the research repo's markdown. Live at **https://bitcoin-pqc-lab-site.vercel.app**
+
+Design history: the first version was a Rust/Wasm Ratzilla terminal (`src/main.rs`, kept for reference). Esky rejected the terminal; the live site is the static docs build in `build.py`. Do not redeploy the terminal.
+
+## How it stays in sync (always)
+
+```sh
+./sync.sh     # copy repo *.md + docs/*.md + research/*.md + assets/*.svg -> content/
+python3 build.py
+```
+
+`deploy.sh` does the whole loop incl. verification: sync → build → homepage/index-page title guards → Vercel prebuilt deploy → live route checks (`SYNC OK`).
+
+> Why prebuilt? Remote Vercel builds of this Rust/Wasm project fail in their builder (rustup/binstall exits 127/1). Local `trunk build` + `vercel deploy --prebuilt` is the proven path. The live site itself is static HTML — no Rust needed at runtime.
+
+Known trap: `INDEX.html` vs `index.html` are the same file on case-insensitive APFS. `build.py` routes `INDEX.md` to `index-page.html`; the homepage (`dist/index.html`, hero + tour) is written from TOUR.md. If the homepage title is not “60-second tour”, something overwrote it — rebuild.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `build.py` | Static generator: markdown → styled pages, sidebar nav, clean URLs |
+| `sync.sh` / `deploy.sh` | Repo→site sync + one-command verified deploy |
+| `content/` | Synced copy of the research repo (regenerate with `./sync.sh`; do not edit by hand) |
+| `dist/` | Build output (gitignored) |
+| `src/main.rs` | The rejected terminal prototype — reference only |
+| `vercel.json` | Static output config (`cleanUrls: true`) |
+
+Weekly automation (Thursdays 10:00 Europe/London) runs `./deploy.sh` and verifies the live site matches the repo.
+
+MIT. Built by Esky Studio.
