@@ -270,6 +270,10 @@ def home_hero():
 <div class="hero-meta"><span>{icon('check')} Primary sources</span><span>{icon('check')} Reproducible measurements</span><span>{icon('check')} Open review</span></div></div></section>'''
 
 
+
+def home_node_stats():
+    return '''<section class="home-section" aria-labelledby="node-title"><div class="section-heading"><h2 id="node-title">Verify it yourself.</h2><p>Live numbers from an Esky Studio Bitcoin node — pruned testnet4, self-verified, no explorer trusted. Public values only; no wallet data ever leaves the machine hosting it.</p></div><div class="research-grid"><div class="research-card"><span class="card-icon">\u26cf</span><h3>Chain height</h3><p id="node-height" style="font-size:28px;font-weight:600;letter-spacing:-1px;color:var(--text)">—</p><p>testnet4 blocks, headers fully verified</p></div><div class="research-card"><span class="card-icon">\u25ce</span><h3>Peers &amp; mempool</h3><p id="node-peers" style="font-size:28px;font-weight:600;letter-spacing:-1px;color:var(--text)">—</p><p><span id="node-mempool">—</span> pending transactions</p></div><div class="research-card"><span class="card-icon">\u2696</span><h3>1-hour fee</h3><p id="node-fee" style="font-size:28px;font-weight:600;letter-spacing:-1px;color:var(--text)">—</p><p>sat/vB from the node&rsquo;s own estimator</p></div></div><p style="color:var(--text-muted);font-size:13px;margin-top:var(--space-4)">Snapshot <span id="node-when">—</span> · <a href="https://github.com/Eskyee/bitcoin-pqc-lab/tree/main/esky-node">Run your own node</a></p><script>(function(){function f(u,id,fn){fetch(u).then(function(r){return r.json()}).then(fn).catch(function(){})}f("/node-stats.json",0,function(s){var h=document.getElementById("node-height");if(h){h.textContent=s.height.toLocaleString()+""}var p=document.getElementById("node-peers");if(p){p.textContent=s.peers+" peers"}var m=document.getElementById("node-mempool");if(m){m.textContent=s.mempoolTx.toLocaleString()}var w=document.getElementById("node-when");if(w){w.textContent=new Date(s.generatedAt).toLocaleString()}});f("/node-fees.json",0,function(f){var e=document.getElementById("node-fee");if(e){e.textContent=f.six_block==null?"n/a":f.six_block+" sat/vB"}})})();</script></section>'''
+
 def home_features():
     cards = [
         ('shield', 'Understand the threat', 'Learn which Bitcoin public keys are exposed, which remain hidden, and where the real risk begins.', '/docs/threat-model.html', 'Explore the threat model'),
@@ -284,7 +288,7 @@ def page(title, route, body_html, home=False):
     section = next((sec for sec, items in NAV if any(href == route for _label, href in items)), 'Research')
     breadcrumb = f'<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="/">Lab</a>{icon("chevron-right")}<span>{html.escape(section)}</span></nav>'
     if home:
-        main = f'<main id="main" class="home-main">{home_hero()}{home_features()}{home_key_lab()}<section class="home-tour"><div class="home-tour-inner"><h2 class="home-tour-title">The 60-second tour</h2><article class="prose">{body_html}{youtube_facades(route)}</article></div></section></main>'
+        main = f'<main id="main" class="home-main">{home_hero()}{home_features()}{home_node_stats()}{home_key_lab()}<section class="home-tour"><div class="home-tour-inner"><h2 class="home-tour-title">The 60-second tour</h2><article class="prose">{body_html}{youtube_facades(route)}</article></div></section></main>'
     else:
         main = f'''<div class="docs-shell"><aside class="sidebar" id="docs-sidebar" aria-label="Documentation"><div class="sidebar-inner"><div class="sidebar-header"><strong>Documentation</strong><button class="icon-button" id="menu-close" type="button" aria-label="Close documentation menu">{icon('close')}</button></div><nav>{sidebar(route)}</nav></div></aside>
 <button class="sidebar-backdrop" type="button" aria-label="Close documentation menu" tabindex="-1"></button>
