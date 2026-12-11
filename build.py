@@ -56,6 +56,8 @@ def md_to_html(md: str, base: Path) -> str:
         s = re.sub(r'\[([^\]]+)\]\(([^)]+)\)',
                    lambda m: f'<a href="{html.escape(resolve(m.group(2)), quote=True)}">{m.group(1)}</a>', s)
         s = re.sub(r'\*\*([^*]+)\*\*', r'<strong>\1</strong>', s)
+        # autolink bare URLs not already inside href/src (markdown links/images handled above)
+        s = re.sub(r'(?<!href=")(?<!src=")(https?://[^\s<]+)', r'<a href="\1">\1</a>', s)
         s = re.sub(r'`([^`]+)`', r'<code>\1</code>', s)
         return s
 
@@ -170,7 +172,22 @@ footer{border-top:1px solid var(--line);color:var(--muted);padding:1.5rem 1.25re
 .hero .kicker{color:var(--accent);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
 .cta{display:inline-flex;margin-top:1rem;background:#fff;color:#000;border-radius:999px;padding:.65rem 1.2rem;font-weight:700;text-decoration:none;min-height:44px;align-items:center}
 .cta:hover{background:#e5e5e5;text-decoration:none}
-@media (max-width:860px){.layout{grid-template-columns:1fr}aside{position:static;height:auto;max-height:38vh;border-right:0;border-bottom:1px solid var(--line)}aside nav{display:flex;flex-wrap:wrap;gap:.15rem .4rem;align-items:baseline}aside .navsec{width:100%;margin:.7rem .6rem .15rem}aside a{display:inline-block;padding:.4rem .55rem}main{padding:1.4rem 1.1rem 3rem}}
+@media (max-width:860px){
+.topbar{flex-wrap:wrap;padding:.7rem 1rem;padding-top:calc(.7rem + env(safe-area-inset-top))}
+.searchbox{order:3;width:100%}
+.searchbox input{flex:1;width:auto;min-width:0}
+.layout{grid-template-columns:1fr}
+aside{position:static;height:auto;max-height:34vh;border-right:0;border-bottom:1px solid var(--line)}
+aside nav{display:flex;flex-wrap:wrap;gap:.15rem .4rem;align-items:baseline}
+aside .navsec{width:100%;margin:.7rem .6rem .15rem}
+aside a{display:inline-block;padding:.55rem .7rem;min-height:40px}
+main{padding:1.4rem 1.1rem 3rem}
+main p,main li{max-width:100%}
+.hero{padding:1.4rem}
+}
+html,body{overflow-x:hidden}
+main,main *{overflow-wrap:break-word}
+.tablewrap{max-width:100%}
 .searchbox{display:flex;align-items:center;gap:.5rem}
 .searchbox label{font-size:.8rem;color:var(--muted)}
 .searchbox input{background:#0a0a0a;border:1px solid var(--line);border-radius:999px;color:#fff;padding:.45rem .8rem;font:inherit;min-height:40px;width:170px}
@@ -178,7 +195,19 @@ footer{border-top:1px solid var(--line);color:var(--muted);padding:1.5rem 1.25re
 .prevnext{display:flex;justify-content:space-between;gap:1rem;margin-top:3rem;padding-top:1.2rem;border-top:1px solid var(--line);flex-wrap:wrap}
 .prevnext a{border:1px solid var(--line);border-radius:999px;padding:.55rem 1rem;text-decoration:none;color:var(--text);min-height:44px;display:inline-flex;align-items:center}
 .prevnext a:hover{background:#111}
+img{max-width:100%;height:auto}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+.ytrow{margin:2rem 0}
+.ytgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}
+.ytcard{margin:0}
+.ytfacade{position:relative;width:100%;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#000;cursor:pointer;min-height:44px}
+.ytfacade img{width:100%;height:auto;display:block;aspect-ratio:16/9;object-fit:cover}
+.ytplay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:3rem;color:#fff;text-shadow:0 2px 12px #000}
+.ytfacade:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ytlabel{position:absolute;left:0;right:0;bottom:0;padding:.6rem .8rem;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;font-weight:700;text-align:left}
+.ytcard iframe{width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:14px;background:#000}
+.ytcard figcaption{margin-top:.4rem;font-size:.9rem}
 </style>'''
 
 READING_ORDER = ['TOUR.html','README.html','docs/threat-model.html','docs/address-types.html','docs/bitcoin-key-history.html','docs/standards.html','docs/fee-economics.html','research/benchmarks.html','docs/nist-competition.html','docs/history-and-references.html','docs/taproot-p2mr-deep-dive.html','docs/migration-options.html','docs/decision-paper.html','docs/rewrite-or-patch.html','docs/satoshi-vision.html','docs/bk-curves-and-classical-break-claims.html','docs/schemes-deep-dive.html','docs/curves-and-weaknesses.html','docs/other-candidates.html','docs/signatures-vs-kem.html','docs/boards-and-creators.html','docs/sources.html','docs/open-questions.html']
@@ -186,6 +215,38 @@ LABELS = {}
 for _sec, _items in NAV:
     for _label, _href in _items:
         LABELS[_href] = _label
+
+
+# --- YouTube embeds (privacy-lite thumbnail facade; click/tap loads player) ---
+YOUTUBE_EMBEDS = {
+    "TOUR.html": [("HlJtscjvZqc", "The Real Quantum Threat to Bitcoin - Swan (Cory Klippsten)")],
+    "docs/threat-model.html": [("HlJtscjvZqc", "The Real Quantum Threat to Bitcoin - Swan (Cory Klippsten)")],
+    "docs/standards.html": [("E5GrgcyoA3o", "NIST PQC Standardization Explained - SandboxAQ"), ("_MoRcYLN-7U", "Post Quantum Cryptography - Computerphile")],
+    "docs/taproot-p2mr-deep-dive.html": [("gF4Mkkhyz1Q", "MIT OCW 16. MAST, Taproot, Graftroot"), ("1gRCVLgkyAE", "Taproot and Schnorr Workshop Intro - Bitcoin Optech")],
+    "docs/schemes-deep-dive.html": [("JvqUS8Ai87g", "Dilithium Signatures (ML-DSA)"), ("caLRQfGOElY", "Falcon signatures (FN-DSA)")],
+    "docs/boards-and-creators.html": [("F_amnD9Hw80", "I Asked an RSA Inventor If AI Could Break His Encryption - Ted Hesser / Len Adleman")],
+}
+def youtube_facades(route):
+    vids = YOUTUBE_EMBEDS.get(route, [])
+    if not vids:
+        return ""
+    cards = []
+    for vid, label in vids:
+        cards.append(
+            '<figure class="ytcard"><button type="button" class="ytfacade" data-yt="'
+            + vid
+            + '" aria-label="Play video: '
+            + html.escape(label, quote=True)
+            + '"><img src="https://i.ytimg.com/vi/'
+            + vid
+            + '/hqdefault.jpg" alt="" loading="lazy" width="480" height="360" />'
+            + '<span class="ytplay" aria-hidden="true">&#9654;</span><span class="ytlabel">'
+            + html.escape(label)
+            + '</span></button><figcaption><a href="https://youtu.be/'
+            + vid
+            + '" target="_blank" rel="noreferrer">Watch on YouTube &#8599;</a></figcaption></figure>'
+        )
+    return '<section class="ytrow" aria-label="Watch alongside"><h2>Watch alongside</h2><div class="ytgrid">' + ''.join(cards) + '</div></section>'
 
 def prevnext(route):
     if route not in READING_ORDER:
@@ -218,6 +279,7 @@ def page(title, route, body_html, hero=''):
 <meta name="theme-color" content="#000000"/>
 <meta name="description" content="bitcoin-pqc-lab — measured research on Bitcoin and post-quantum cryptography. Verify before trusting."/>
 <title>{html.escape(title)} · bitcoin-pqc-lab</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%23000%22/><text x=%2250%22 y=%2268%22 font-size=%2262%22 text-anchor=%22middle%22 fill=%22%237ee787%22 font-family=%22monospace%22>B</text></svg>" />
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin/>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/firacode/6.2.0/fira_code.min.css"/>
 {CSS}</head><body>
@@ -225,11 +287,22 @@ def page(title, route, body_html, hero=''):
 <header class="topbar"><a class="brand" href="/index.html">bitcoin-pqc-lab</a>
 <form class="searchbox" role="search" action="/index-page.html" method="get"><label for="q">Search</label><input id="q" name="q" type="search" placeholder="Search docs…" autocomplete="off" /></form><nav aria-label="Primary"><a href="https://github.com/Eskyee/bitcoin-pqc-lab" target="_blank" rel="noreferrer">GitHub repo ↗</a><a href="https://eskystudio.space" target="_blank" rel="noreferrer">Esky Studio ↗</a></nav></header>
 <div class="layout"><aside aria-label="Documentation"><nav>{sidebar(route)}</nav></aside>
-<main id="main">{hero}{body_html}{prevnext(route)}{SEARCH_JS if route=='index-page.html' else ''}
+<main id="main">{hero}{body_html}{youtube_facades(route)}{prevnext(route)}{SEARCH_JS if route=='index-page.html' else ''}
 <p style="margin-top:3rem;color:#8b949e;font-size:.9rem">Research only — not financial advice. Nothing here is production-ready. Every number traces to <a href="/docs/sources.html">sources</a>.</p>
 </main></div>
 <footer>Synced weekly from <a href="https://github.com/Eskyee/bitcoin-pqc-lab">github.com/Eskyee/bitcoin-pqc-lab</a> · MIT · Esky Studio</footer>
-</body></html>'''
+<script>
+document.querySelectorAll('.ytfacade').forEach(function(b){{
+  b.addEventListener('click', function(){{
+    var f=document.createElement('iframe');
+    f.src='https://www.youtube-nocookie.com/embed/'+b.getAttribute('data-yt')+'?autoplay=1&rel=0';
+    f.title=b.getAttribute('aria-label'); f.loading='lazy';
+    f.setAttribute('allow','accelerometer; autoplay; encrypted-media; picture-in-picture');
+    f.setAttribute('allowfullscreen','');
+    b.replaceWith(f);
+  }});
+}});
+</script></body></html>'''
 
 def title_of(md):
     for line in md.splitlines():
@@ -285,6 +358,11 @@ for _mdp in sorted(content.rglob('*.md')):
     _title=_text.splitlines()[0].lstrip('# ').strip() if _text.splitlines() else _rel
     _plain=re.sub(r'[^a-z0-9 ]',' ', _text.lower())
     _words=[w for w in _plain.split() if len(w)>2]
-    _sidx.append({'t':_title,'u':'/'+_route,'w':' '.join(sorted(set(_words)))[:2000]})
+    _sidx.append({'t':_title,'u':'/'+_route,'w':' '.join(sorted(set(_words)))})
 (out/'search-index.json').write_text(_json.dumps(_sidx))
+# favicon.ico (PNG-in-ICO) so /favicon.ico stops 404ing
+import struct as _st
+_png = bytes.fromhex('89504e470d0a1a0a0000000d49484452000000100000001008060000001ff3b61d0000000a49444154789c63606060c0c0000000000040001a1a0a2e0000000049454e44ae426082')
+(out/'favicon.ico').write_bytes(_st.pack('<HHH',0,1,1)+_st.pack('<BBBBHHII',16,16,0,0,1,32,len(_png),22)+_png)
+
 print('pages built:', count + 2, 'search entries:', len(_sidx))
