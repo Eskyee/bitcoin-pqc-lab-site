@@ -600,6 +600,63 @@
     hashInput();
   });
 
+  const resourceBrowser = document.querySelector('.resource-browser');
+  if (resourceBrowser) {
+    const input = resourceBrowser.querySelector('#resource-query');
+    const items = [...resourceBrowser.querySelectorAll('[data-resource-track]')];
+    const filters = [...resourceBrowser.querySelectorAll('[data-resource-filter]')];
+    const count = resourceBrowser.querySelector('[data-resource-count]');
+    let track = 'all';
+    const filter = () => {
+      const query = input.value.trim().toLowerCase();
+      let visible = 0;
+      items.forEach((item) => {
+        const matchesTrack = track === 'all' || item.dataset.resourceTrack === track;
+        const matchesQuery = !query || item.dataset.resourceSearch.includes(query);
+        item.hidden = !(matchesTrack && matchesQuery);
+        if (!item.hidden) visible += 1;
+      });
+      count.textContent = visible ? `${visible} of ${items.length} resources` : 'No resources match. Try a broader search.';
+    };
+    input.addEventListener('input', filter);
+    filters.forEach((button) => {
+      button.addEventListener('click', () => {
+        track = button.dataset.resourceFilter;
+        filters.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        filter();
+      });
+    });
+    filter();
+  }
+
+  const mediaQuery = document.getElementById('media-query');
+  if (mediaQuery) {
+    const items = [...document.querySelectorAll('[data-media-track]')];
+    const filters = [...document.querySelectorAll('[data-media-filter]')];
+    const count = document.querySelector('[data-media-count]');
+    let track = 'all';
+    const filter = () => {
+      const query = mediaQuery.value.trim().toLowerCase();
+      let visible = 0;
+      items.forEach((item) => {
+        const matchesTrack = track === 'all' || item.dataset.mediaTrack === track;
+        const matchesQuery = !query || item.dataset.mediaSearch.includes(query);
+        item.hidden = !(matchesTrack && matchesQuery);
+        if (!item.hidden) visible += 1;
+      });
+      count.textContent = visible ? `${visible} of ${items.length} selections` : 'No selections match. Try a broader search.';
+    };
+    mediaQuery.addEventListener('input', filter);
+    filters.forEach((button) => {
+      button.addEventListener('click', () => {
+        track = button.dataset.mediaFilter;
+        filters.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+        filter();
+      });
+    });
+    filter();
+  }
+
   document.querySelectorAll('.ytfacade').forEach((button) => {
     button.addEventListener('click', () => {
       const iframe = document.createElement('iframe');

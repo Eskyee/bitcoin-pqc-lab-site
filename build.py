@@ -5,6 +5,7 @@ INDEX.md builds to /index-page (clean URL), never overwrites the homepage."""
 from pathlib import Path
 import re, html, shutil
 from lab import home_key_lab, deep_dive_body, SEARCH_TEXT
+from resources import library_body, security_body, protocol_body, quantum_body, chill_body
 
 site = Path(__file__).resolve().parent
 content = site / 'content'
@@ -124,6 +125,7 @@ NAV = [
     ("Deep dives", [("Schemes", "docs/schemes-deep-dive.html"), ("NIST competition", "docs/nist-competition.html"), ("Taproot vs P2MR", "docs/taproot-p2mr-deep-dive.html"), ("Signatures vs KEM", "docs/signatures-vs-kem.html"), ("Rewrite or patch?", "docs/rewrite-or-patch.html"), ("Boards & creators", "docs/boards-and-creators.html"), ("Curves & weaknesses", "docs/curves-and-weaknesses.html"), ("bk curves paper", "docs/bk-curves-and-classical-break-claims.html"), ("Other candidates", "docs/other-candidates.html")]),
     ("Migration", [("Migration options", "docs/migration-options.html"), ("Decision paper", "docs/decision-paper.html"), ("Open questions", "docs/open-questions.html")]),
     ("Research notes", [("Mempool race", "research/mempool-race.html"), ("Inventory method", "research/inventory-method.html"), ("P2MR prototype", "research/p2mr-mldsa-prototype.html"), ("PQB survey", "research/pqb-fireblocks.html"), ("Community discussion", "research/community-discussion.html")]),
+    ("Library", [("Research library", "resources/index.html"), ("Key security", "resources/security.html"), ("Protocol & nodes", "resources/protocol.html"), ("Quantum research", "resources/quantum.html"), ("Chill-out room", "resources/chill.html")]),
     ("Reference", [("Sources", "docs/sources.html"), ("History & references", "docs/history-and-references.html"), ("AI invitation", "docs/ai-invitation.html"), ("Contributing", "CONTRIBUTING.html")]),
 ]
 
@@ -233,7 +235,7 @@ def theme_switcher():
 
 
 def site_header(route, home=False):
-    nav_items = [('Tour', '/TOUR.html', {'TOUR.html'}), ('Research', '/index-page.html', {'index-page.html', 'README.html'}), ('Migration', '/docs/migration-options.html', {'docs/migration-options.html', 'docs/decision-paper.html'})]
+    nav_items = [('Tour', '/TOUR.html', {'TOUR.html'}), ('Research', '/index-page.html', {'index-page.html', 'README.html'}), ('Migration', '/docs/migration-options.html', {'docs/migration-options.html', 'docs/decision-paper.html'}), ('Library', '/resources/index.html', {'resources/index.html', 'resources/security.html', 'resources/protocol.html', 'resources/quantum.html', 'resources/chill.html'})]
     links = []
     for label, href, active_routes in nav_items:
         current = ' aria-current="page"' if route in active_routes and not home else ''
@@ -256,7 +258,7 @@ def search_dialog():
 
 
 def site_footer():
-    return f'''<footer class="site-footer"><div class="footer-inner"><div><div class="footer-brand">{brand()}</div><p>Independent research. Verify before trusting.</p></div><nav class="footer-links" aria-label="Footer"><a href="/docs/sources.html">Sources</a><a href="/CONTRIBUTING.html">Contribute</a><a href="https://github.com/Eskyee/bitcoin-pqc-lab">GitHub</a><a href="https://eskystudio.space">Esky Studio</a></nav></div></footer>'''
+    return f'''<footer class="site-footer"><div class="footer-inner"><div><div class="footer-brand">{brand()}</div><p>Independent research. Verify before trusting.</p></div><nav class="footer-links" aria-label="Footer"><a href="/docs/sources.html">Sources</a><a href="/CONTRIBUTING.html">Contribute</a><a href="/resources/index.html">Library</a><a href="https://github.com/Eskyee/bitcoin-pqc-lab">GitHub</a><a href="https://eskystudio.space">Esky Studio</a></nav></div></footer>'''
 
 
 def home_hero():
@@ -324,6 +326,12 @@ homepage_html = page('60-second tour', 'TOUR.html', home_tour_html, home=True)
 (out / 'TOUR.html').write_text(page('60-second tour', 'TOUR.html', tour_html))
 (out / 'docs').mkdir(parents=True, exist_ok=True)
 (out / 'docs' / 'key-lab.html').write_text(page('Inside a Bitcoin key', 'docs/key-lab.html', deep_dive_body()))
+(out / 'resources').mkdir(parents=True, exist_ok=True)
+(out / 'resources' / 'index.html').write_text(page('Bitcoin research library', 'resources/index.html', library_body()))
+(out / 'resources' / 'security.html').write_text(page('Custody is a system, not a product', 'resources/security.html', security_body()))
+(out / 'resources' / 'protocol.html').write_text(page('Verify the protocol yourself', 'resources/protocol.html', protocol_body()))
+(out / 'resources' / 'quantum.html').write_text(page('Quantum research, without the countdown', 'resources/quantum.html', quantum_body()))
+(out / 'resources' / 'chill.html').write_text(page('The chill-out room', 'resources/chill.html', chill_body()))
 
 count = 0
 for mdp in sorted(content.rglob('*.md')):
@@ -371,10 +379,17 @@ for _mdp in sorted(content.rglob('*.md')):
     _words=[w for w in _plain.split() if len(w)>2]
     _sidx.append({'t':_title,'u':'/'+_route,'w':' '.join(sorted(set(_words)))})
 _sidx.append({'t':'Inside a Bitcoin key: secp256k1 & SHA-256','u':'/docs/key-lab.html','w':SEARCH_TEXT})
+_sidx.extend([
+    {'t':'Bitcoin research library','u':'/resources/index.html','w':'bitcoin research library curated lopp resources security protocol nodes quantum governance privacy learning developer guides'},
+    {'t':'Custody is a system, not a product','u':'/resources/security.html','w':'bitcoin security private keys self custody backup recovery wallet hardware multisig glacier smartcas bitcoin security management seed phrase physical threat model'},
+    {'t':'Verify the protocol yourself','u':'/resources/protocol.html','w':'bitcoin protocol full node core verification developer bips optech review course privacy learning command line'},
+    {'t':'Quantum research, without the countdown','u':'/resources/quantum.html','w':'bitcoin quantum post quantum research bip 360 bip 361 p2mr migration chaincode optech exposure tracker shor governance activation'},
+    {'t':'The chill-out room','u':'/resources/chill.html','w':'videos podcasts media bitcoin takeover quantum privacy custody trezor multisig governance nist post quantum cryptography interviews transcripts'},
+])
 (out/'search-index.json').write_text(_json.dumps(_sidx))
 # favicon.ico (PNG-in-ICO) so /favicon.ico stops 404ing
 import struct as _st
 _png = bytes.fromhex('89504e470d0a1a0a0000000d49484452000000100000001008060000001ff3b61d0000000a49444154789c63606060c0c0000000000040001a1a0a2e0000000049454e44ae426082')
 (out/'favicon.ico').write_bytes(_st.pack('<HHH',0,1,1)+_st.pack('<BBBBHHII',16,16,0,0,1,32,len(_png),22)+_png)
 
-print('pages built:', count + 3, 'search entries:', len(_sidx))
+print('pages built:', count + 8, 'search entries:', len(_sidx))
