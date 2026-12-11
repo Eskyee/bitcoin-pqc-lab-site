@@ -1,6 +1,6 @@
 # bitcoin-pqc-lab-site
 
-Live docs site for [bitcoin-pqc-lab](https://github.com/Eskyee/bitcoin-pqc-lab) — clean black documentation (sidebar + reading column), built from the research repo's markdown. Live at **https://bitcoin-pqc-lab-site.vercel.app**
+Live site for [bitcoin-pqc-lab](https://github.com/Eskyee/bitcoin-pqc-lab) — a light Vercel design system (Geist, restrained borders, responsive documentation), built from the research repo's markdown. Live at **https://bitcoin-pqc-lab-site.vercel.app**
 
 Design history: the first version was a Rust/Wasm Ratzilla terminal (`src/main.rs`, kept for reference). Esky rejected the terminal; the live site is the static docs build in `build.py`. Do not redeploy the terminal.
 
@@ -22,6 +22,7 @@ Known trap: `INDEX.html` vs `index.html` are the same file on case-insensitive A
 | Path | What |
 | --- | --- |
 | `build.py` | Static generator: markdown → styled pages, sidebar nav, clean URLs |
+| `static/` | Vercel tokens, shadcn-compatible primitives, search/menu interactions, self-hosted Geist fonts |
 | `sync.sh` / `deploy.sh` | Repo→site sync + one-command verified deploy |
 | `content/` | Synced copy of the research repo (regenerate with `./sync.sh`; do not edit by hand) |
 | `dist/` | Build output (gitignored) |

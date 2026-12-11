@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build the bitcoin-pqc-lab docs site (option A: clean black docs, sidebar + reading column).
-Reads synced content/ (run sync.sh first), writes dist/*.html + assets. Homepage = hero + TOUR.
-INDEX.md builds to /INDEX (clean URL), never overwrites the homepage."""
+"""Build the bitcoin-pqc-lab site with the supplied Vercel design tokens.
+Reads synced content/ (run sync.sh first), writes dist/*.html + assets. Homepage = Vercel-style hero + TOUR.
+INDEX.md builds to /index-page (clean URL), never overwrites the homepage."""
 from pathlib import Path
 import re, html, shutil
 
@@ -129,86 +129,35 @@ NAV = [
 def sidebar(active):
     out = []
     for sec, items in NAV:
-        out.append(f'<div class="navsec">{html.escape(sec)}</div>')
+        out.append(f'<section class="sidebar-section"><p class="navsec">{html.escape(sec)}</p>')
         for label, href in items:
             cls = ' class="active" aria-current="page"' if href == active else ''
             out.append(f'<a href="/{href}"{cls}>{html.escape(label)}</a>')
+        out.append('</section>')
     return '\n'.join(out)
 
-CSS = '''<style>
-:root{color-scheme:dark;--bg:#000;--panel:#0a0a0a;--line:#222;--text:#ededed;--muted:#a1a1a1;--accent:#7ee787;--accent2:#79c0ff}
-*{box-sizing:border-box} html{background:#000}
-body{margin:0;background:#000;color:var(--text);font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
-a{color:var(--accent2)} a:hover{text-decoration:underline} a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.skip{position:absolute;left:-9999px}.skip:focus{position:static;display:block;padding:.75rem 1rem;background:#fff;color:#000}
-.topbar{position:sticky;top:0;z-index:20;background:rgba(0,0,0,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.8rem 1.25rem;padding-top:calc(.8rem + env(safe-area-inset-top))}
-.brand{font-weight:700;letter-spacing:-.02em;color:#fff;text-decoration:none;font-size:1.05rem}
-.brand:hover{text-decoration:none}
-.topbar nav{display:flex;gap:.6rem;flex-wrap:wrap}
-.topbar nav a{border:1px solid var(--line);border-radius:999px;padding:.4rem .85rem;color:var(--text);text-decoration:none;font-size:.9rem;min-height:40px;display:inline-flex;align-items:center}
-.topbar nav a:hover{background:#111}
-.layout{display:grid;grid-template-columns:280px minmax(0,1fr);max-width:1280px;margin:0 auto}
-aside{border-right:1px solid var(--line);padding:1.5rem 1rem;position:sticky;top:57px;height:calc(100vh - 57px);overflow:auto}
-aside .navsec{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:1.1rem .6rem .35rem}
-aside a{display:block;padding:.42rem .6rem;border-radius:8px;color:#d4d4d4;text-decoration:none;font-size:.95rem}
-aside a:hover{background:#111}
-aside a.active{background:#fff;color:#000;font-weight:600}
-main{padding:2.2rem 2rem 4rem;min-width:0}
-main h1{font-size:clamp(1.9rem,4vw,2.6rem);letter-spacing:-.03em;line-height:1.12;margin:.2rem 0 1rem;text-wrap:balance}
-main h2{font-size:1.45rem;letter-spacing:-.02em;margin:2.2rem 0 .7rem;padding-top:1.4rem;border-top:1px solid var(--line);scroll-margin-top:80px}
-main h3{font-size:1.12rem;margin:1.6rem 0 .5rem;scroll-margin-top:80px}
-main p,main li{color:#d6d6d6;max-width:72ch}
-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;background:#111;border:1px solid #222;border-radius:6px;padding:.1em .35em;color:#e6edf3;overflow-wrap:anywhere}
-pre{background:#0a0a0a;border:1px solid var(--line);border-radius:12px;padding:1rem;overflow:auto}
-pre code{background:none;border:0;padding:0}
-.tablewrap{overflow-x:auto;margin:1rem 0;border:1px solid var(--line);border-radius:12px}
-table{border-collapse:collapse;width:100%;font-size:.93rem;font-variant-numeric:tabular-nums}
-th,td{padding:.6rem .8rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{background:#0d0d0d;color:#fff}
-hr{border:0;border-top:1px solid var(--line);margin:2rem 0}
-img{border-radius:12px;border:1px solid var(--line);background:#000}
-footer{border-top:1px solid var(--line);color:var(--muted);padding:1.5rem 1.25rem;font-size:.9rem;max-width:1280px;margin:0 auto}
-.hero{background:radial-gradient(600px 300px at 20% 0%,#14261a 0%,#000 60%);border:1px solid var(--line);border-radius:20px;padding:2rem;margin-bottom:2rem}
-.hero .kicker{color:var(--accent);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
-.cta{display:inline-flex;margin-top:1rem;background:#fff;color:#000;border-radius:999px;padding:.65rem 1.2rem;font-weight:700;text-decoration:none;min-height:44px;align-items:center}
-.cta:hover{background:#e5e5e5;text-decoration:none}
-@media (max-width:860px){
-.topbar{flex-wrap:wrap;padding:.7rem 1rem;padding-top:calc(.7rem + env(safe-area-inset-top))}
-.searchbox{order:3;width:100%}
-.searchbox input{flex:1;width:auto;min-width:0}
-.layout{grid-template-columns:1fr}
-aside{position:static;height:auto;max-height:34vh;border-right:0;border-bottom:1px solid var(--line)}
-aside nav{display:flex;flex-wrap:wrap;gap:.15rem .4rem;align-items:baseline}
-aside .navsec{width:100%;margin:.7rem .6rem .15rem}
-aside a{display:inline-block;padding:.55rem .7rem;min-height:40px}
-main{padding:1.4rem 1.1rem 3rem}
-main p,main li{max-width:100%}
-.hero{padding:1.4rem}
-}
-html,body{overflow-x:hidden}
-main,main *{overflow-wrap:break-word}
-.tablewrap{max-width:100%}
-.searchbox{display:flex;align-items:center;gap:.5rem}
-.searchbox label{font-size:.8rem;color:var(--muted)}
-.searchbox input{background:#0a0a0a;border:1px solid var(--line);border-radius:999px;color:#fff;padding:.45rem .8rem;font:inherit;min-height:40px;width:170px}
-.searchbox input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.prevnext{display:flex;justify-content:space-between;gap:1rem;margin-top:3rem;padding-top:1.2rem;border-top:1px solid var(--line);flex-wrap:wrap}
-.prevnext a{border:1px solid var(--line);border-radius:999px;padding:.55rem 1rem;text-decoration:none;color:var(--text);min-height:44px;display:inline-flex;align-items:center}
-.prevnext a:hover{background:#111}
-img{max-width:100%;height:auto}
-@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 
-.ytrow{margin:2rem 0}
-.ytgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}
-.ytcard{margin:0}
-.ytfacade{position:relative;width:100%;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#000;cursor:pointer;min-height:44px}
-.ytfacade img{width:100%;height:auto;display:block;aspect-ratio:16/9;object-fit:cover}
-.ytplay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:3rem;color:#fff;text-shadow:0 2px 12px #000}
-.ytfacade:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.ytlabel{position:absolute;left:0;right:0;bottom:0;padding:.6rem .8rem;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;font-weight:700;text-align:left}
-.ytcard iframe{width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:14px;background:#000}
-.ytcard figcaption{margin-top:.4rem;font-size:.9rem}
-</style>'''
+def icon(name):
+    paths = {
+        'search': '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+        'menu': '<path d="M4 7h16M4 12h16M4 17h16"/>',
+        'close': '<path d="m6 6 12 12M18 6 6 18"/>',
+        'github': '<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/>',
+        'arrow-up-right': '<path d="M7 17 17 7M7 7h10v10"/>',
+        'arrow-right': '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+        'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+        'check': '<path d="m5 12 4 4L19 6"/>',
+        'shield': '<path d="M20 13c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V5l8-3 8 3Z"/><path d="m9 12 2 2 4-4"/>',
+        'book': '<path d="M2 4h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2ZM22 4h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7Z"/>',
+        'flask': '<path d="M9 3h6M10 3v6L4.5 18a1.4 1.4 0 0 0 1.2 2h12.6a1.4 1.4 0 0 0 1.2-2L14 9V3"/><path d="M7 15h10"/>',
+        'play': '<path d="m8 5 11 7-11 7Z" fill="currentColor" stroke="none"/>',
+    }
+    return f'<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{paths[name]}</svg>'
+
+
+def brand():
+    mark = '<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>'
+    return mark + '<span class="brand-name">bitcoin-pqc-lab</span>'
 
 READING_ORDER = ['TOUR.html','README.html','docs/threat-model.html','docs/address-types.html','docs/bitcoin-key-history.html','docs/standards.html','docs/fee-economics.html','research/benchmarks.html','docs/nist-competition.html','docs/history-and-references.html','docs/taproot-p2mr-deep-dive.html','docs/migration-options.html','docs/decision-paper.html','docs/rewrite-or-patch.html','docs/satoshi-vision.html','docs/bk-curves-and-classical-break-claims.html','docs/schemes-deep-dive.html','docs/curves-and-weaknesses.html','docs/other-candidates.html','docs/signatures-vs-kem.html','docs/boards-and-creators.html','docs/sources.html','docs/open-questions.html']
 LABELS = {}
@@ -219,8 +168,8 @@ for _sec, _items in NAV:
 
 # --- YouTube embeds (privacy-lite thumbnail facade; click/tap loads player) ---
 YOUTUBE_EMBEDS = {
-    "TOUR.html": [("HlJtscjvZqc", "The Real Quantum Threat to Bitcoin - Swan (Cory Klippsten)")],
-    "docs/threat-model.html": [("HlJtscjvZqc", "The Real Quantum Threat to Bitcoin - Swan (Cory Klippsten)")],
+    "TOUR.html": [("E5GrgcyoA3o", "NIST's PQC Standardization Explained - Full Conversation (SandboxAQ)")],
+    "docs/threat-model.html": [("E5GrgcyoA3o", "NIST's PQC Standardization Explained - Full Conversation (SandboxAQ)")],
     "docs/standards.html": [("E5GrgcyoA3o", "NIST PQC Standardization Explained - SandboxAQ"), ("_MoRcYLN-7U", "Post Quantum Cryptography - Computerphile")],
     "docs/taproot-p2mr-deep-dive.html": [("gF4Mkkhyz1Q", "MIT OCW 16. MAST, Taproot, Graftroot"), ("1gRCVLgkyAE", "Taproot and Schnorr Workshop Intro - Bitcoin Optech")],
     "docs/schemes-deep-dive.html": [("JvqUS8Ai87g", "Dilithium Signatures (ML-DSA)"), ("caLRQfGOElY", "Falcon signatures (FN-DSA)")],
@@ -240,7 +189,7 @@ def youtube_facades(route):
             + '"><img src="https://i.ytimg.com/vi/'
             + vid
             + '/hqdefault.jpg" alt="" loading="lazy" width="480" height="360" />'
-            + '<span class="ytplay" aria-hidden="true">&#9654;</span><span class="ytlabel">'
+            + '<span class="ytplay" aria-hidden="true">' + icon('play') + '</span><span class="ytlabel">'
             + html.escape(label)
             + '</span></button><figcaption><a href="https://youtu.be/'
             + vid
@@ -255,54 +204,89 @@ def prevnext(route):
     prev = READING_ORDER[i-1] if i > 0 else None
     nxt = READING_ORDER[i+1] if i+1 < len(READING_ORDER) else None
     parts = ['<nav class="prevnext" aria-label="Reading order">']
-    parts.append(f'<a href="/{prev}">← {html.escape(LABELS.get(prev, prev.replace(".html","")))}</a>' if prev else '<span></span>')
-    parts.append(f'<a href="/{nxt}">Next: {html.escape(LABELS.get(nxt, nxt.replace(".html","")))} →</a>' if nxt else '<span></span>')
+    parts.append(f'<a href="/{prev}"><span class="direction">Previous</span><span class="label">{html.escape(LABELS.get(prev, prev.replace(".html","")))}</span></a>' if prev else '<span></span>')
+    parts.append(f'<a class="next" href="/{nxt}"><span class="direction">Next</span><span class="label">{html.escape(LABELS.get(nxt, nxt.replace(".html","")))}</span></a>' if nxt else '<span></span>')
     parts.append('</nav>')
     return ''.join(parts)
 
 
-SEARCH_JS = """<script>
-fetch('/search-index.json').then(r=>r.json()).then(idx=>{
-  const q=new URLSearchParams(location.search).get('q')||'';
-  const box=document.getElementById('q'); if(box) box.value=q;
-  let host=document.getElementById('search-results'); if(!host){host=document.createElement('div');host.id='search-results';host.setAttribute('aria-live','polite');document.querySelector('main').appendChild(host);} if(!q) return;
-  const terms=q.toLowerCase().split(/\s+/).filter(Boolean);
-  const hits=idx.filter(e=>terms.every(w=>(e.t+' '+e.w).includes(w))).slice(0,20);
-  host.innerHTML = hits.length ? '<h2>Results for &ldquo;'+q.replace(/</g,'')+'&rdquo;</h2><ul>'+hits.map(h=>'<li><a href="'+h.u+'">'+h.t+'</a></li>').join('')+'</ul>' : '<p>No results for &ldquo;'+q.replace(/</g,'')+'&rdquo;. Try fewer words.</p>';
-}).catch(()=>{});
-</script>"""
+def toc(body_html):
+    links = []
+    for match in re.finditer(r'<h([23]) id="([^"]+)">(.*?)</h\1>', body_html):
+        level, anchor, content = match.groups()
+        label = html.unescape(re.sub(r'<[^>]+>', '', content))
+        links.append(f'<a class="level-{level}" href="#{html.escape(anchor, quote=True)}">{html.escape(label)}</a>')
+    if not links:
+        return '<div></div>'
+    return '<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p>' + ''.join(links) + '</nav>'
 
-def page(title, route, body_html, hero=''):
+
+def site_header(route, home=False):
+    nav_items = [('Tour', '/TOUR.html', {'TOUR.html'}), ('Research', '/index-page.html', {'index-page.html', 'README.html'}), ('Migration', '/docs/migration-options.html', {'docs/migration-options.html', 'docs/decision-paper.html'})]
+    links = []
+    for label, href, active_routes in nav_items:
+        current = ' aria-current="page"' if route in active_routes and not home else ''
+        links.append(f'<a href="{href}"{current}>{label}</a>')
+    menu = '' if home else f'<button class="menu-button" id="menu-open" type="button" aria-label="Open documentation menu" aria-controls="docs-sidebar" aria-expanded="false">{icon("menu")}</button>'
+    return f'''<header class="site-header"><div class="header-inner">
+{menu}<a class="brand" href="/">{brand()}</a>
+<nav class="primary-nav" aria-label="Primary">{''.join(links)}</nav>
+<div class="header-actions"><button class="search-trigger" id="search-open" type="button" aria-label="Search documentation" aria-haspopup="dialog">{icon('search')}<span>Search</span><kbd>⌘ K</kbd></button>
+<a class="icon-button header-github" href="https://github.com/Eskyee/bitcoin-pqc-lab" target="_blank" rel="noreferrer" aria-label="GitHub repository">{icon('github')}</a></div>
+</div></header>'''
+
+
+def search_dialog():
+    return f'''<dialog class="search-dialog" id="search-dialog" aria-labelledby="search-title">
+<h2 class="sr-only" id="search-title">Search documentation</h2>
+<form id="search-form" role="search" action="/index-page.html" method="get"><div class="search-input-row">{icon('search')}<label class="sr-only" for="search-input">Search documentation</label><input id="search-input" name="q" type="search" placeholder="Search research, standards, migration…" autocomplete="off" role="combobox" aria-controls="search-results" aria-autocomplete="list" aria-expanded="true"/><button id="search-close" type="button" aria-label="Close search">Esc</button></div>
+<div class="search-results" id="search-results" role="listbox" aria-label="Search results" aria-live="polite"><p class="search-hint">Search across the complete research library.</p></div>
+<div class="search-footer"><span>↑↓ Navigate</span><span>↵ Open</span><span>esc Close</span></div></form></dialog>'''
+
+
+def site_footer():
+    return f'''<footer class="site-footer"><div class="footer-inner"><div><div class="footer-brand">{brand()}</div><p>Independent research. Verify before trusting.</p></div><nav class="footer-links" aria-label="Footer"><a href="/docs/sources.html">Sources</a><a href="/CONTRIBUTING.html">Contribute</a><a href="https://github.com/Eskyee/bitcoin-pqc-lab">GitHub</a><a href="https://eskystudio.space">Esky Studio</a></nav></div></footer>'''
+
+
+def home_hero():
+    return f'''<section class="hero"><div class="hero-content"><div class="badge"><span class="status-dot"></span>Independent open research</div>
+<h1>Quantum computers could pick some of Bitcoin’s locks.</h1>
+<p class="hero-description">We measured the fixes. Every number reproducible. No panic, no dates—just evidence you can check.</p>
+<div class="hero-actions"><a class="button button-primary" href="/TOUR.html">Start the 60-second tour {icon('arrow-right')}</a><a class="button button-secondary" href="https://github.com/Eskyee/bitcoin-pqc-lab">View on GitHub {icon('arrow-up-right')}</a></div>
+<div class="hero-meta"><span>{icon('check')} Primary sources</span><span>{icon('check')} Reproducible measurements</span><span>{icon('check')} Open review</span></div></div></section>'''
+
+
+def home_features():
+    cards = [
+        ('shield', 'Understand the threat', 'Learn which Bitcoin public keys are exposed, which remain hidden, and where the real risk begins.', '/docs/threat-model.html', 'Explore the threat model'),
+        ('flask', 'Inspect the standards', 'Compare NIST-standard signature schemes with verified sizes, benchmarks, and primary sources.', '/docs/standards.html', 'Review the standards'),
+        ('book', 'Evaluate migration', 'Understand the trade-offs: block space, fees, activation risk, and coins that cannot move themselves.', '/docs/decision-paper.html', 'Read the decision paper'),
+    ]
+    content = ''.join(f'<a class="research-card" href="{href}"><span class="card-icon">{icon(glyph)}</span><h3>{title}</h3><p>{copy}</p><span class="card-link">{label} {icon("arrow-right")}</span></a>' for glyph, title, copy, href, label in cards)
+    return f'<section class="home-section" aria-labelledby="research-title"><div class="section-heading"><h2 id="research-title">Follow the evidence.</h2><p>Start with the threat, inspect the measurements, then evaluate the migration paths.</p></div><div class="research-grid">{content}</div></section>'
+
+
+def page(title, route, body_html, home=False):
+    section = next((sec for sec, items in NAV if any(href == route for _label, href in items)), 'Research')
+    breadcrumb = f'<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="/">Lab</a>{icon("chevron-right")}<span>{html.escape(section)}</span></nav>'
+    if home:
+        main = f'<main id="main" class="home-main">{home_hero()}{home_features()}<section class="home-tour"><div class="home-tour-inner"><h2 class="home-tour-title">The 60-second tour</h2><article class="prose">{body_html}{youtube_facades(route)}</article></div></section></main>'
+    else:
+        main = f'''<div class="docs-shell"><aside class="sidebar" id="docs-sidebar" aria-label="Documentation"><div class="sidebar-inner"><div class="sidebar-header"><strong>Documentation</strong><button class="icon-button" id="menu-close" type="button" aria-label="Close documentation menu">{icon('close')}</button></div><nav>{sidebar(route)}</nav></div></aside>
+<button class="sidebar-backdrop" type="button" aria-label="Close documentation menu" tabindex="-1"></button>
+<main id="main" class="doc-main"><article class="doc-article prose">{breadcrumb}{body_html}{youtube_facades(route)}{prevnext(route)}<p class="doc-disclaimer">Research only—not financial advice. Nothing here is production-ready. Every number traces to <a href="/docs/sources.html">sources</a>.</p></article></main>{toc(body_html)}</div>'''
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<meta name="theme-color" content="#000000"/>
+<meta name="theme-color" content="#ffffff"/>
 <meta name="description" content="bitcoin-pqc-lab — measured research on Bitcoin and post-quantum cryptography. Verify before trusting."/>
 <title>{html.escape(title)} · bitcoin-pqc-lab</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%23000%22/><text x=%2250%22 y=%2268%22 font-size=%2262%22 text-anchor=%22middle%22 fill=%22%237ee787%22 font-family=%22monospace%22>B</text></svg>" />
-<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin/>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/firacode/6.2.0/fira_code.min.css"/>
-{CSS}</head><body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="topbar"><a class="brand" href="/index.html">bitcoin-pqc-lab</a>
-<form class="searchbox" role="search" action="/index-page.html" method="get"><label for="q">Search</label><input id="q" name="q" type="search" placeholder="Search docs…" autocomplete="off" /></form><nav aria-label="Primary"><a href="https://github.com/Eskyee/bitcoin-pqc-lab" target="_blank" rel="noreferrer">GitHub repo ↗</a><a href="https://eskystudio.space" target="_blank" rel="noreferrer">Esky Studio ↗</a></nav></header>
-<div class="layout"><aside aria-label="Documentation"><nav>{sidebar(route)}</nav></aside>
-<main id="main">{hero}{body_html}{youtube_facades(route)}{prevnext(route)}{SEARCH_JS if route=='index-page.html' else ''}
-<p style="margin-top:3rem;color:#8b949e;font-size:.9rem">Research only — not financial advice. Nothing here is production-ready. Every number traces to <a href="/docs/sources.html">sources</a>.</p>
-</main></div>
-<footer>Synced weekly from <a href="https://github.com/Eskyee/bitcoin-pqc-lab">github.com/Eskyee/bitcoin-pqc-lab</a> · MIT · Esky Studio</footer>
-<script>
-document.querySelectorAll('.ytfacade').forEach(function(b){{
-  b.addEventListener('click', function(){{
-    var f=document.createElement('iframe');
-    f.src='https://www.youtube-nocookie.com/embed/'+b.getAttribute('data-yt')+'?autoplay=1&rel=0';
-    f.title=b.getAttribute('aria-label'); f.loading='lazy';
-    f.setAttribute('allow','accelerometer; autoplay; encrypted-media; picture-in-picture');
-    f.setAttribute('allowfullscreen','');
-    b.replaceWith(f);
-  }});
-}});
-</script></body></html>'''
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%23171717%22/><text x=%2250%22 y=%2268%22 font-size=%2262%22 text-anchor=%22middle%22 fill=%22%23ffffff%22 font-family=%22sans-serif%22>B</text></svg>"/>
+<link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin/>
+<link rel="preload" href="/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin/>
+<link rel="stylesheet" href="/site.css"/>
+<script src="/site.js" defer></script></head><body>
+<a class="skip" href="#main">Skip to content</a>{site_header(route, home)}{main}{site_footer()}{search_dialog()}</body></html>'''
 
 def title_of(md):
     for line in md.splitlines():
@@ -311,16 +295,13 @@ def title_of(md):
     return 'bitcoin-pqc-lab'
 
 tour_md = (content / 'TOUR.md').read_text()
-hero = ('<section class="hero"><div class="kicker">Bitcoin × Post-Quantum · Measured, not hyped</div>'
-        '<h1 style="font-size:clamp(2.2rem,6vw,4rem);margin:.4rem 0">Quantum computers could pick some of Bitcoin’s locks.</h1>'
-        '<p style="font-size:1.15rem;max-width:60ch">We measured the fixes. Every number reproducible. No panic, no dates — just evidence you can check.</p>'
-        '<a class="cta" href="/TOUR.html">Start the 60-second tour →</a> '
-        '<a class="cta" href="https://github.com/Eskyee/bitcoin-pqc-lab" style="background:#000;color:#fff;border:1px solid #333">GitHub repo ↗</a></section>')
+tour_html = md_to_html(tour_md, content)
+home_tour_html = re.sub(r'^<h1[^>]*>.*?</h1>\s*', '', tour_html, count=1)
 # Homepage is dist/index.html. content/INDEX.md builds to index-page.html (renamed route)
 # because INDEX.html == index.html on case-insensitive APFS. See loop below.
-homepage_html = page('60-second tour', 'TOUR.html', md_to_html(tour_md, content), hero=hero)
+homepage_html = page('60-second tour', 'TOUR.html', home_tour_html, home=True)
 (out / 'index.html').write_text(homepage_html)
-(out / 'TOUR.html').write_text(page('60-second tour', 'TOUR.html', md_to_html(tour_md, content)))
+(out / 'TOUR.html').write_text(page('60-second tour', 'TOUR.html', tour_html))
 
 count = 0
 for mdp in sorted(content.rglob('*.md')):
@@ -347,8 +328,16 @@ for a in (content / 'assets').glob('*.svg'):
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(a.read_bytes())
 
+# versioned site assets: Vercel design tokens, interactions, and self-hosted Geist fonts
+for asset in (site / 'static').rglob('*'):
+    if asset.is_file():
+        rel = asset.relative_to(site / 'static')
+        dest = out / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(asset, dest)
 
-# search index -> dist (client-side search on index-page)
+
+# search index -> dist (client-side search dialog on every page)
 import json as _json
 _sidx=[]
 for _mdp in sorted(content.rglob('*.md')):

@@ -2,3 +2,4 @@ target/
 dist/
 .vercel/
 content/
+__pycache__/
