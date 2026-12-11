@@ -1,13 +1,14 @@
 {
   "network": "testnet4",
-  "generatedAt": "2026-12-11T23:24:51.490Z",
-  "height": 87039,
-  "headers": 166032,
+  "profile": "testnet4",
+  "generatedAt": "2026-12-11T23:44:46.211Z",
+  "height": 112966,
+  "headers": 166033,
   "syncing": true,
-  "peers": 10,
+  "peers": 7,
   "mempoolTx": 0,
-  "diskGB": 1.9,
+  "diskGB": 2.12,
   "pruneTargetGB": 2.147483648,
-  "tipTime": "2025-06-19T10:46:28.000Z",
+  "tipTime": "2025-12-10T23:44:33.000Z",
   "source": "Esky Studio node (self-verified)"
 }
