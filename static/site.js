@@ -284,10 +284,28 @@
     const tabs = [...lab.querySelectorAll('[data-lab-tab]')];
     const panels = [...lab.querySelectorAll('[data-terminal-panel]')];
     const next = lab.querySelector('[data-lab-next]');
+    const generate = lab.querySelector('[data-lab-generate]');
     const stage = lab.querySelector('.terminal-stage');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let current = 0;
+    let running = false;
+    let runVersion = 0;
 
-    function selectStage(index, focusTab = false) {
+    const pause = (milliseconds) => reducedMotion.matches ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, milliseconds));
+    const setText = (selector, value) => {
+      const element = lab.querySelector(selector);
+      if (element) element.textContent = value;
+    };
+
+    function stopRun() {
+      if (running) runVersion += 1;
+      running = false;
+      lab.removeAttribute('data-running');
+      generate.textContent = 'Start live key run';
+    }
+
+    function selectStage(index, focusTab = false, fromRun = false) {
+      if (!fromRun && running) stopRun();
       current = (index + tabs.length) % tabs.length;
       tabs.forEach((tab, i) => {
         const selected = i === current;
@@ -299,6 +317,104 @@
       stage.textContent = `${current + 1} / ${tabs.length} · ${label}`;
       next.textContent = current === tabs.length - 1 ? 'Restart pipeline' : 'Next stage';
       if (focusTab) tabs[current].focus();
+    }
+
+    function renderPaddedBlock(hex) {
+      setText('[data-sha-padded-hex]', hex);
+      const bits = [...hex].map((character) => Number.parseInt(character, 16).toString(2).padStart(4, '0')).join('');
+      setText('[data-sha-padded-bits]', bits.match(/.{1,64}/g).join('\n'));
+    }
+
+    function renderRound(step) {
+      setText('[data-sha-round]', String(step.round).padStart(2, '0'));
+      setText('[data-sha-word]', step.word);
+      setText('[data-sha-constant]', step.constant);
+      setText('[data-sha-t1]', step.t1);
+      setText('[data-sha-t2]', step.t2);
+      step.state.forEach((value, i) => setText(`[data-sha-register="${i}"]`, value));
+      const meter = lab.querySelector('[data-sha-meter]');
+      if (meter) meter.style.width = `${(step.round / 64) * 100}%`;
+      setText('[data-sha-status]', step.round === 0 ? '512-bit block ready' : step.round < 64 ? 'Computing Ch · Maj · Σ0 · Σ1' : '64 rounds verified against Noble');
+      lab.querySelector('[data-sha-monitor]')?.setAttribute('data-active', String(step.round > 0 && step.round < 64));
+    }
+
+    async function runPipeline() {
+      const engine = window.PqcKeyEngine;
+      if (!engine) {
+        stage.textContent = 'Local key engine could not load. The fixed example is still available.';
+        return;
+      }
+      runVersion += 1;
+      const version = runVersion;
+      running = true;
+      lab.dataset.running = 'true';
+      generate.textContent = 'Stop walkthrough';
+      try {
+        const secret = engine.generateSecret();
+        if (version !== runVersion) return;
+        setText('[data-key-private]', secret);
+        setText('[data-key-label]', 'RANDOM LOCAL SCALAR · EXPOSED DEMO · NO FUNDS');
+        setText('[data-key-sha]', 'pending — executing the trace');
+        setText('[data-key-hash160]', 'pending digest verification');
+        setText('[data-key-address]', 'pending HASH160 + Base58Check');
+        setText('[data-key-address-label]', 'LEGACY P2PKH ADDRESS · EXPOSED LOCAL DEMO · NO FUNDS');
+        setText('[data-terminal-context]', 'key-lab — local random demo · education only');
+        const privateCommand = lab.querySelector('[data-private-command]');
+        if (privateCommand) privateCommand.innerHTML = '<span>lab$</span> generate --curve secp256k1 --local';
+        selectStage(0, false, true);
+        stage.textContent = '1 / 4 · Valid random secp256k1 scalar generated locally';
+        await pause(400);
+        if (version !== runVersion) return;
+
+        const publicKey = engine.derivePublic(secret);
+        setText('[data-key-public]', publicKey.hex);
+        setText('[data-key-x]', publicKey.x);
+        const parity = lab.querySelector('[data-key-parity]');
+        if (parity) parity.innerHTML = `<b>${publicKey.parity}</b> ${publicKey.parity === '02' ? 'even' : 'odd'} y-coordinate`;
+        const x = lab.querySelector('[data-key-x]');
+        if (x) x.innerHTML = `<b>${publicKey.x.slice(0, 4)}…${publicKey.x.slice(-6)}</b> x-coordinate`;
+        const publicNote = lab.querySelector('[data-public-note]');
+        if (publicNote) publicNote.textContent = 'Derived locally with Noble’s secp256k1 implementation, using the same P = kG construction and compressed serialization as Bitcoin Core.';
+        selectStage(1, false, true);
+        stage.textContent = '2 / 4 · Actual compressed public point derived';
+        await pause(400);
+        if (version !== runVersion) return;
+
+        selectStage(2, false, true);
+        stage.textContent = '3 / 4 · Executing real 32-bit SHA-256 rounds';
+        const trace = engine.traceSha256(publicKey.hex);
+        let step = trace.next();
+        let lastStep;
+        while (!step.done) {
+          if (version !== runVersion) return;
+          lastStep = step.value;
+          if (step.value.round === 0) renderPaddedBlock(step.value.paddedHex);
+          renderRound(step.value);
+          await pause(step.value.round === 0 ? 400 : 16);
+          step = trace.next();
+        }
+        if (version !== runVersion || !lastStep?.digest) return;
+
+        const result = engine.deriveAddress(publicKey.hex);
+        if (result.sha256 !== lastStep.digest) throw new Error('Digest confirmation mismatch');
+        setText('[data-key-sha]', result.sha256);
+        setText('[data-key-hash160]', result.hash160);
+        setText('[data-key-address]', result.address);
+        selectStage(3, false, true);
+        stage.textContent = '4 / 4 · Digest verified · HASH160 derived · Base58Check encoded';
+        await pause(400);
+      } catch (error) {
+        if (version === runVersion) {
+          stage.textContent = `Run stopped: ${error.message}`;
+          console.error('Key lab run failed', error);
+        }
+      } finally {
+        if (version === runVersion) {
+          running = false;
+          delete lab.dataset.running;
+          generate.textContent = 'Start another local key';
+        }
+      }
     }
 
     tabs.forEach((tab, index) => {
@@ -315,6 +431,12 @@
       });
     });
     next?.addEventListener('click', () => selectStage(current + 1));
+    generate?.addEventListener('click', () => {
+      if (running) {
+        stopRun();
+        stage.textContent = 'Walkthrough stopped. Start again to generate a new local key.';
+      } else runPipeline();
+    });
     selectStage(0);
   });
 

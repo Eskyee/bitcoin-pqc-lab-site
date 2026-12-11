@@ -25,36 +25,46 @@ CORE_BASE = f'https://github.com/bitcoin/bitcoin/blob/{CORE_COMMIT}'
 DEFAULT_HASH_INPUT = 'Bitcoin'
 DEFAULT_DIGEST = sha256(DEFAULT_HASH_INPUT.encode()).hexdigest()
 DEFAULT_BINARY = '\n'.join(''.join(f'{int(char, 16):04b}' for char in DEFAULT_DIGEST)[i:i + 64] for i in range(0, 256, 64))
+PUBLIC_BLOCK = (PUBLIC_BYTES + b'\x80' + bytes(22) + (len(PUBLIC_BYTES) * 8).to_bytes(8, 'big')).hex()
+PUBLIC_BLOCK_BITS = '\n'.join(''.join(f'{int(char, 16):04b}' for char in PUBLIC_BLOCK)[i:i + 64] for i in range(0, 512, 64))
 SEARCH_TEXT = 'bitcoin private key public key secp256k1 elliptic curve sha256 ripemd160 hash160 base58check address terminal compression rounds key.cpp sha256.cpp quantum exposure signature transaction block hashing interactive'
 
 
 def key_pipeline(instance):
+    initial_state = ['6a09e667', 'bb67ae85', '3c6ef372', 'a54ff53a', '510e527f', '9b05688c', '1f83d9ab', '5be0cd19']
+    register_cells = ''.join(f'<span><b>{chr(97 + i)}</b><code data-sha-register="{i}">{value}</code></span>' for i, value in enumerate(initial_state))
     panels = [
-        ('private', 'Private key', f'''<p class="terminal-command"><span>lab$</span> inspect --scalar --example k=1</p>
-<div class="terminal-block"><span class="terminal-label">PRIVATE SCALAR · 256 BITS · DEMO ONLY</span><code>{PRIVATE_KEY}</code><p>A private key is a secret integer. Real wallets must generate it securely in the valid secp256k1 scalar range.</p></div>
+        ('private', 'Private key', f'''<p class="terminal-command" data-private-command><span>lab$</span> inspect --scalar --example k=1</p>
+<div class="terminal-block"><span class="terminal-label" data-key-label>PRIVATE SCALAR · 256 BITS · DEMO ONLY</span><code data-key-private>{PRIVATE_KEY}</code><p>A private key is a secret integer. Real wallets must generate it securely in the valid secp256k1 scalar range.</p></div>
 <p class="terminal-note">This is not an account and it does not contain BTC. It is the secret used to authorize spending.</p>'''),
         ('public', 'Public key', f'''<p class="terminal-command"><span>lab$</span> derive --curve secp256k1</p>
 <div class="terminal-formula">P = k × G</div>
-<div class="terminal-block"><span class="terminal-label">COMPRESSED PUBLIC KEY · 33 BYTES</span><code>{PUBLIC_KEY}</code><p>Bitcoin Core calls <code>secp256k1_ec_pubkey_create</code>, then serializes the point. Here, k = 1 means P = G.</p></div>
-<div class="terminal-splits"><span><b>02</b> even y-coordinate</span><span><b>79be…f81798</b> x-coordinate</span></div>'''),
-        ('sha', 'SHA-256', f'''<p class="terminal-command"><span>lab$</span> hash --algorithm sha256 --bytes 33</p>
+<div class="terminal-block"><span class="terminal-label">COMPRESSED PUBLIC KEY · 33 BYTES</span><code data-key-public>{PUBLIC_KEY}</code><p data-public-note>Bitcoin Core calls <code>secp256k1_ec_pubkey_create</code>, then serializes the point. Here, k = 1 means P = G.</p></div>
+<div class="terminal-splits"><span data-key-parity><b>02</b> even y-coordinate</span><span data-key-x><b>79be…f81798</b> x-coordinate</span></div>'''),
+        ('sha', 'SHA-256', f'''<p class="terminal-command"><span>lab$</span> hash --algorithm sha256 --bytes 33 --trace</p>
 <div class="terminal-code"><span>unsigned char digest[32];</span><span>CSHA256().Write(pubkey, 33).Finalize(digest);</span></div>
-<div class="terminal-block"><span class="terminal-label">SHA-256 DIGEST · 32 BYTES</span><code>{PUBLIC_SHA256}</code></div>
+<div class="sha-monitor" data-sha-monitor>
+<div class="sha-round-heading"><span>Round <strong data-sha-round>0</strong> / 64</span><span data-sha-status>Ready · press Start</span></div>
+<div class="sha-round-track" aria-hidden="true"><span data-sha-meter></span></div>
+<div class="sha-register-grid" aria-label="Working registers">{register_cells}</div>
+<div class="sha-word-grid"><div><span>W[t]</span><code data-sha-word>—</code></div><div><span>K[t]</span><code data-sha-constant>—</code></div><div><span>T1</span><code data-sha-t1>—</code></div><div><span>T2</span><code data-sha-t2>—</code></div></div></div>
+<details class="sha-bits"><summary>Inspect padded block · hex + all 512 bits</summary><span>Hex · 64 bytes</span><code data-sha-padded-hex>{PUBLIC_BLOCK}</code><span>Binary · 512 bits</span><code data-sha-padded-bits>{PUBLIC_BLOCK_BITS}</code></details>
+<div class="terminal-block"><span class="terminal-label">SHA-256 DIGEST · 32 BYTES</span><code data-key-sha>{PUBLIC_SHA256}</code></div>
 <div class="terminal-splits"><span><b>64</b> compression rounds</span><span><b>512</b> bits in the padded block</span><span><b>264</b> input bits in the length field</span></div>
-<p class="terminal-note">Padding: 33 data bytes + 0x80 + 22 zero bytes + 8-byte length = one 64-byte block.</p>'''),
+<p class="terminal-note">Padding: 33 data bytes + 0x80 + 22 zero bytes + 8-byte length = one 64-byte block. The trace is checked against Noble SHA-256.</p>'''),
         ('address', 'Address', f'''<p class="terminal-command"><span>lab$</span> hash160 --then base58check --p2pkh</p>
 <div class="terminal-formula">HASH160 = RIPEMD160(SHA256(pubkey))</div>
-<div class="terminal-block compact"><span class="terminal-label">HASH160 · 20 BYTES</span><code>{PUBLIC_HASH160}</code></div>
-<div class="terminal-result"><span class="terminal-label">LEGACY P2PKH ADDRESS · REPRODUCIBLE DEMO</span><code>{ADDRESS}</code></div>
+<div class="terminal-block compact"><span class="terminal-label">HASH160 · 20 BYTES</span><code data-key-hash160>{PUBLIC_HASH160}</code></div>
+<div class="terminal-result"><span class="terminal-label" data-key-address-label>LEGACY P2PKH ADDRESS · REPRODUCIBLE DEMO</span><code data-key-address>{ADDRESS}</code></div>
 <p class="terminal-note">Base58Check adds a version byte and four-byte double-SHA256 checksum. Other output types use different scripts and encodings.</p>'''),
     ]
     tabs = ''.join(f'<button id="{instance}-tab-{slug}" type="button" role="tab" aria-selected="{str(i == 0).lower()}" aria-controls="{instance}-panel-{slug}" aria-label="Stage {i + 1}: {label}" tabindex="{0 if i == 0 else -1}" data-lab-tab="{i}">{i + 1}<span>{label}</span></button>' for i, (slug, label, _content) in enumerate(panels))
     content = ''.join(f'<section class="terminal-panel" id="{instance}-panel-{slug}" role="tabpanel" aria-labelledby="{instance}-tab-{slug}" data-terminal-panel="{i}"{'' if i == 0 else ' hidden'}>{body}</section>' for i, (slug, _label, body) in enumerate(panels))
     return f'''<div class="terminal-window key-terminal" data-key-lab>
-<div class="terminal-titlebar"><div class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></div><span>key-lab — fixed educational vector</span><span class="terminal-local">LOCAL</span></div>
+<div class="terminal-titlebar"><div class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></div><span data-terminal-context>key-lab — fixed educational vector</span><span class="terminal-local">LOCAL</span></div>
 <div class="terminal-tabs" role="tablist" aria-label="Bitcoin key pipeline">{tabs}</div>
 <div class="terminal-output">{content}</div>
-<div class="terminal-footer"><span class="terminal-stage" aria-live="polite">Stage 1 of 4</span><button type="button" class="terminal-next" data-lab-next>Next stage</button></div>
+<div class="terminal-footer"><span class="terminal-stage" aria-live="polite">Stage 1 of 4</span><div class="terminal-actions"><button type="button" class="terminal-generate" data-lab-generate>Start live key run</button><button type="button" class="terminal-next" data-lab-next>Next stage</button></div></div>
 <noscript><style>.terminal-panel[hidden]{{display:block}}</style><p class="terminal-note">All stages are shown. Interactive controls require JavaScript.</p></noscript></div>'''
 
 
@@ -76,15 +86,15 @@ def live_hasher(instance):
 
 
 def home_key_lab():
-    return f'''<section class="home-key-lab" aria-labelledby="key-lab-preview-title"><div class="home-key-layout"><div class="home-key-copy"><div class="badge"><span class="status-dot"></span>Interactive deep dive</div><h2 id="key-lab-preview-title">Peeling back the layers.</h2><p>Explore the math that secures the network. Follow one reproducible key from a secret integer to a legacy Bitcoin address, then inspect SHA-256 in Bitcoin Core.</p><a class="button button-secondary" href="/docs/key-lab.html">Open the complete lab</a></div>{key_pipeline('home-key')}</div></section>'''
+    return f'''<section class="home-key-lab" aria-labelledby="key-lab-preview-title"><div class="home-key-layout"><div class="home-key-copy"><div class="badge"><span class="status-dot"></span>Interactive deep dive</div><h2 id="key-lab-preview-title">Peeling back the layers.</h2><p>Explore the math that secures the network. Press Start to generate a fresh local key and watch its real 64-round SHA-256 computation, from bytes and bits to HASH160 and Base58Check.</p><a class="button button-secondary" href="/docs/key-lab.html">Open the complete lab</a></div>{key_pipeline('home-key')}</div></section>'''
 
 
 def deep_dive_body():
     return f'''<h1 id="inside-a-bitcoin-key">Inside a Bitcoin key</h1>
 <p><strong>Peeling back the layers of the Bitcoin protocol.</strong> Explore the math that secures the network—one reproducible step at a time.</p>
-<p>A private key, a public key, a hash, an address, and a signature are different things. This lab separates them using Bitcoin Core’s implementation and a tiny educational scalar, <code>k = 1</code>. The resulting values are deterministic and easy to reproduce.</p>
+<p>A private key, a public key, a hash, an address, and a signature are different things. Start with the reproducible <code>k = 1</code> vector, or press Start to generate a fresh local key and execute the actual SHA-256 trace in your browser.</p>
 {key_pipeline('core-key')}
-<div class="lab-warning"><strong>Never use this example with funds.</strong> Anyone who sees k = 1 can spend coins controlled by its keys. Use real wallet software for real keys.</div>
+<div class="lab-warning"><strong>Educational examples only—never use them with funds.</strong> The fixed k = 1 vector is public. Random keys from this demo are exposed on-screen, never persisted, and must not be used as wallets. Use real wallet software for real keys.</div>
 <h2 id="what-each-layer-does">What each layer does</h2>
 <div class="tablewrap"><table><thead><tr><th>Layer</th><th>Operation</th><th>Reversible?</th><th>Purpose</th></tr></thead><tbody>
 <tr><td>Private scalar</td><td>Secure random generation</td><td>Not applicable</td><td>Secret used to create signatures</td></tr>

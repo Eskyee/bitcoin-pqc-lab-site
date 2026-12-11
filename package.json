@@ -1,0 +1,15 @@
+{
+  "name": "bitcoin-pqc-lab-site-tools",
+  "private": true,
+  "type": "module",
+  "description": "Build tooling for the self-hosted Bitcoin key-lab engine",
+  "scripts": {
+    "build:lab": "node scripts/build-key-engine.mjs",
+    "test:lab": "npm run build:lab && node scripts/verify-key-engine.mjs"
+  },
+  "devDependencies": {
+    "@noble/curves": "2.5.0",
+    "@noble/hashes": "2.5.0",
+    "esbuild": "0.28.2"
+  }
+}

@@ -286,6 +286,7 @@ def page(title, route, body_html, home=False):
         main = f'''<div class="docs-shell"><aside class="sidebar" id="docs-sidebar" aria-label="Documentation"><div class="sidebar-inner"><div class="sidebar-header"><strong>Documentation</strong><button class="icon-button" id="menu-close" type="button" aria-label="Close documentation menu">{icon('close')}</button></div><nav>{sidebar(route)}</nav></div></aside>
 <button class="sidebar-backdrop" type="button" aria-label="Close documentation menu" tabindex="-1"></button>
 <main id="main" class="doc-main"><article class="doc-article prose">{breadcrumb}{body_html}{youtube_facades(route)}{prevnext(route)}<p class="doc-disclaimer">Research only—not financial advice. Nothing here is production-ready. Every number traces to <a href="/docs/sources.html">sources</a>.</p></article></main>{toc(body_html)}</div>'''
+    key_engine = '<script src="/key-engine.js" defer></script>' if home or route == 'docs/key-lab.html' else ''
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -304,7 +305,7 @@ def page(title, route, body_html, home=False):
 <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin/>
 <link rel="preload" href="/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin/>
 <link rel="stylesheet" href="/site.css"/>
-<script src="/site.js" defer></script></head><body>
+{key_engine}<script src="/site.js" defer></script></head><body>
 <a class="skip" href="#main">Skip to content</a>{site_header(route, home)}{main}{site_footer()}{search_dialog()}</body></html>'''
 
 def title_of(md):

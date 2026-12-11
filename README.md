@@ -11,6 +11,13 @@ Design history: the first version was a Rust/Wasm Ratzilla terminal (`src/main.r
 python3 build.py
 ```
 
+The generated site needs no Node.js or third-party runtime. Only rebuild the vendored educational key engine after changing its source:
+
+```sh
+npm ci
+npm run test:lab
+```
+
 `deploy.sh` does the whole loop incl. verification: sync → build → homepage/index-page title guards → Vercel prebuilt deploy → live route checks (`SYNC OK`).
 
 > Why prebuilt? Remote Vercel builds of this Rust/Wasm project fail in their builder (rustup/binstall exits 127/1). Local `trunk build` + `vercel deploy --prebuilt` is the proven path. The live site itself is static HTML — no Rust needed at runtime.
@@ -23,6 +30,7 @@ Known trap: `INDEX.html` vs `index.html` are the same file on case-insensitive A
 | --- | --- |
 | `build.py` | Static generator: markdown → styled pages, sidebar nav, clean URLs |
 | `lab.py` | Reproducible key-lab content and fixed vectors, using Python stdlib hashes |
+| `scripts/key-engine.js` | Educational secp256k1 generation, independently traced SHA-256 rounds, HASH160, and Base58Check |
 | `static/` | Vercel tokens, shadcn-compatible primitives, theme/search/menu interactions, self-hosted Geist fonts |
 | `sync.sh` / `deploy.sh` | Repo→site sync + one-command verified deploy |
 | `content/` | Synced copy of the research repo (regenerate with `./sync.sh`; do not edit by hand) |
