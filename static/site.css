@@ -551,6 +551,12 @@ kbd {
 .media-links { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
 .media-card > iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #0a0a0a; }
 
+.episode-meta { margin: var(--space-6) 0 var(--space-8); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); }
+.episode-meta dl { margin: 0 0 var(--space-4); }
+.episode-meta dl > div { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: var(--space-3); padding: var(--space-1) 0; }
+.episode-meta dt { color: var(--text-muted); }
+.episode-meta dd { margin: 0; }
+
 /* Documentation shell */
 .docs-shell {
   display: grid;

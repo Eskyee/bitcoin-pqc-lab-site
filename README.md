@@ -31,6 +31,7 @@ Known trap: `INDEX.html` vs `index.html` are the same file on case-insensitive A
 | `build.py` | Static generator: markdown → styled pages, sidebar nav, clean URLs |
 | `lab.py` | Reproducible key-lab content and fixed vectors, using Python stdlib hashes |
 | `resources.py` | Curated security, protocol, quantum, governance, and media resources with source labels |
+| `episodes.py` | Plain-English interview briefs with source links and transcript/claim caveats |
 | `scripts/key-engine.js` | Educational secp256k1 generation, independently traced SHA-256 rounds, HASH160, and Base58Check |
 | `static/` | Vercel tokens, shadcn-compatible primitives, theme/search/menu interactions, self-hosted Geist fonts |
 | `sync.sh` / `deploy.sh` | Repo→site sync + one-command verified deploy |
