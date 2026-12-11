@@ -5,7 +5,7 @@ INDEX.md builds to /index-page (clean URL), never overwrites the homepage."""
 from pathlib import Path
 import re, html, shutil
 from lab import home_key_lab, deep_dive_body, SEARCH_TEXT
-from resources import library_body, security_body, protocol_body, quantum_body, chill_body
+from resources import library_body, security_body, protocol_body, quantum_body, chill_body, claims_body
 from episodes import episode_brief_body
 
 site = Path(__file__).resolve().parent
@@ -126,7 +126,7 @@ NAV = [
     ("Deep dives", [("Schemes", "docs/schemes-deep-dive.html"), ("NIST competition", "docs/nist-competition.html"), ("Taproot vs P2MR", "docs/taproot-p2mr-deep-dive.html"), ("Signatures vs KEM", "docs/signatures-vs-kem.html"), ("Rewrite or patch?", "docs/rewrite-or-patch.html"), ("Boards & creators", "docs/boards-and-creators.html"), ("Curves & weaknesses", "docs/curves-and-weaknesses.html"), ("bk curves paper", "docs/bk-curves-and-classical-break-claims.html"), ("Other candidates", "docs/other-candidates.html")]),
     ("Migration", [("Migration options", "docs/migration-options.html"), ("Decision paper", "docs/decision-paper.html"), ("Open questions", "docs/open-questions.html")]),
     ("Research notes", [("Mempool race", "research/mempool-race.html"), ("Inventory method", "research/inventory-method.html"), ("P2MR prototype", "research/p2mr-mldsa-prototype.html"), ("PQB survey", "research/pqb-fireblocks.html"), ("Community discussion", "research/community-discussion.html")]),
-    ("Library", [("Research library", "resources/index.html"), ("Key security", "resources/security.html"), ("Protocol & nodes", "resources/protocol.html"), ("Quantum research", "resources/quantum.html"), ("Chill-out room", "resources/chill.html"), ("Vitalik & privacy", "resources/vitalik-quantum-privacy.html")]),
+    ("Library", [("Research library", "resources/index.html"), ("Key security", "resources/security.html"), ("Protocol & nodes", "resources/protocol.html"), ("Quantum research", "resources/quantum.html"), ("Chill-out room", "resources/chill.html"), ("Vitalik & privacy", "resources/vitalik-quantum-privacy.html"), ("Evaluate claims", "resources/attack-claims.html")]),
     ("Reference", [("Sources", "docs/sources.html"), ("History & references", "docs/history-and-references.html"), ("AI invitation", "docs/ai-invitation.html"), ("Contributing", "CONTRIBUTING.html")]),
 ]
 
@@ -236,7 +236,7 @@ def theme_switcher():
 
 
 def site_header(route, home=False):
-    nav_items = [('Tour', '/TOUR.html', {'TOUR.html'}), ('Research', '/index-page.html', {'index-page.html', 'README.html'}), ('Migration', '/docs/migration-options.html', {'docs/migration-options.html', 'docs/decision-paper.html'}), ('Library', '/resources/index.html', {'resources/index.html', 'resources/security.html', 'resources/protocol.html', 'resources/quantum.html', 'resources/chill.html', 'resources/vitalik-quantum-privacy.html'})]
+    nav_items = [('Tour', '/TOUR.html', {'TOUR.html'}), ('Research', '/index-page.html', {'index-page.html', 'README.html'}), ('Migration', '/docs/migration-options.html', {'docs/migration-options.html', 'docs/decision-paper.html'}), ('Library', '/resources/index.html', {'resources/index.html', 'resources/security.html', 'resources/protocol.html', 'resources/quantum.html', 'resources/chill.html', 'resources/vitalik-quantum-privacy.html', 'resources/attack-claims.html'})]
     links = []
     for label, href, active_routes in nav_items:
         current = ' aria-current="page"' if route in active_routes and not home else ''
@@ -334,6 +334,7 @@ homepage_html = page('60-second tour', 'TOUR.html', home_tour_html, home=True)
 (out / 'resources' / 'quantum.html').write_text(page('Quantum research, without the countdown', 'resources/quantum.html', quantum_body()))
 (out / 'resources' / 'chill.html').write_text(page('The chill-out room', 'resources/chill.html', chill_body()))
 (out / 'resources' / 'vitalik-quantum-privacy.html').write_text(page('Vitalik on quantum, privacy, and real upgrades', 'resources/vitalik-quantum-privacy.html', episode_brief_body()))
+(out / 'resources' / 'attack-claims.html').write_text(page('How to evaluate an attack claim', 'resources/attack-claims.html', claims_body()))
 
 count = 0
 for mdp in sorted(content.rglob('*.md')):
@@ -388,6 +389,7 @@ _sidx.extend([
     {'t':'Quantum research, without the countdown','u':'/resources/quantum.html','w':'bitcoin quantum post quantum research bip 360 bip 361 p2mr migration chaincode optech exposure tracker shor governance activation'},
     {'t':'The chill-out room','u':'/resources/chill.html','w':'videos podcasts media bitcoin takeover quantum privacy custody trezor multisig governance nist post quantum cryptography interviews transcripts'},
     {'t':'Vitalik on quantum, privacy, and real upgrades','u':'/resources/vitalik-quantum-privacy.html','w':'vitalik buterin vlad costea podcast quantum privacy transcript summary ai lattice classical curve migration ethereum signatures stark aggregation'},
+    {'t':'How to evaluate an attack claim','u':'/resources/attack-claims.html','w':'hashsmash collision reduced rounds sha256 review AI proof verification security target memory cost success probability claim'},
 ])
 (out/'search-index.json').write_text(_json.dumps(_sidx))
 # favicon.ico (PNG-in-ICO) so /favicon.ico stops 404ing
@@ -395,4 +397,4 @@ import struct as _st
 _png = bytes.fromhex('89504e470d0a1a0a0000000d49484452000000100000001008060000001ff3b61d0000000a49444154789c63606060c0c0000000000040001a1a0a2e0000000049454e44ae426082')
 (out/'favicon.ico').write_bytes(_st.pack('<HHH',0,1,1)+_st.pack('<BBBBHHII',16,16,0,0,1,32,len(_png),22)+_png)
 
-print('pages built:', count + 9, 'search entries:', len(_sidx))
+print('pages built:', count + 10, 'search entries:', len(_sidx))

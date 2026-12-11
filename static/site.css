@@ -765,6 +765,13 @@ tr:last-child td { border-bottom: 0; }
   .footer-inner { flex-direction: column; }
 }
 
+@media (max-width: 600px) {
+  .claim-facts tr { display: block; }
+  .claim-facts th { display: block; width: 100%; padding-bottom: 0; border: 0; }
+  .claim-facts td { display: block; width: 100%; padding-top: var(--space-1); }
+  .claim-facts td code { white-space: normal; overflow-wrap: normal; word-break: normal; }
+}
+
 @media (max-width: 470px) {
   .site-header .brand-name { max-width: 112px; }
   .header-inner { gap: var(--space-2); }
