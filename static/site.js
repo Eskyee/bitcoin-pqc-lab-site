@@ -440,6 +440,73 @@
     selectStage(0);
   });
 
+  document.querySelectorAll('[data-benchmark]').forEach((lab) => {
+    const engine = window.PqcKeyEngine;
+    const run = lab.querySelector('[data-benchmark-run]');
+    const status = lab.querySelector('[data-benchmark-status]');
+    const fixedSecret = '0000000000000000000000000000000000000000000000000000000000000001';
+    const fixedPublic = engine?.derivePublic(fixedSecret);
+    let running = false;
+
+    const formatDuration = (milliseconds) => milliseconds < 0.001 ? `${(milliseconds * 1e6).toFixed(1)} ns` : milliseconds < 1 ? `${(milliseconds * 1000).toFixed(1)} µs` : `${milliseconds.toFixed(2)} ms`;
+    const formatRate = (rate) => rate >= 1e9 ? `${(rate / 1e9).toFixed(2)} billion/s` : rate >= 1e6 ? `${(rate / 1e6).toFixed(2)} million/s` : rate >= 1e3 ? `${(rate / 1e3).toFixed(1)} thousand/s` : `${rate.toFixed(1)}/s`;
+    const formatExponential = (value) => `${value.toExponential(2).replace('e+', ' × 10^')}`;
+    const writeMetric = (name, milliseconds) => {
+      const rate = 1000 / milliseconds;
+      lab.querySelector(`[data-bench-${name}-time]`).textContent = formatDuration(milliseconds);
+      lab.querySelector(`[data-bench-${name}-rate]`).textContent = formatRate(rate);
+      return rate;
+    };
+
+    if (!engine || !fixedPublic) {
+      status.textContent = 'Benchmark unavailable because the local key engine did not load.';
+      run.disabled = true;
+      return;
+    }
+
+    async function measure(name, operation, iterations) {
+      operation();
+      const samples = [];
+      for (let sample = 0; sample < 5; sample++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const start = performance.now();
+        for (let i = 0; i < iterations; i++) operation();
+        samples.push((performance.now() - start) / iterations);
+      }
+      samples.sort((a, b) => a - b);
+      return writeMetric(name, samples[2]);
+    }
+
+    run?.addEventListener('click', async () => {
+      if (running) return;
+      running = true;
+      run.disabled = true;
+      run.textContent = 'Measuring…';
+      lab.querySelector('[data-preimage-estimate]').textContent = 'Running actual operations. No animation delays are included.';
+      try {
+        status.textContent = 'Measuring secp256k1 public-key derivation…';
+        await measure('key', () => engine.derivePublic(fixedSecret), 8);
+        status.textContent = 'Measuring SHA-256 over the 33-byte public key…';
+        const hashRate = await measure('hash', () => engine.hashBytes(fixedPublic.bytes), 2048);
+        status.textContent = 'Measuring HASH160 and Base58Check…';
+        await measure('address', () => engine.deriveAddress(fixedPublic.hex), 256);
+        status.textContent = 'Measuring the independently traced 64 rounds and Noble self-check…';
+        await measure('trace', () => engine.traceDigest(fixedPublic.hex), 4);
+        const years = Math.pow(2, 256) / hashRate / (365.25 * 24 * 60 * 60);
+        lab.querySelector('[data-preimage-estimate]').textContent = `At the measured ${formatRate(hashRate)} SHA-256 rate, 2^256 / rate is approximately ${formatExponential(years)} years. Illustration only: generic trials have additional costs, and this is not an attack forecast.`;
+        status.textContent = 'Median of 5 samples complete. No network requests or animation delays included.';
+        run.textContent = 'Measure again';
+      } catch (error) {
+        status.textContent = `Benchmark failed: ${error.message}`;
+        console.error('Device benchmark failed', error);
+        run.textContent = 'Try measurement again';
+      } finally {
+        running = false;
+        run.disabled = false;
+      }
+    });
+  });
+
   document.querySelectorAll('[data-live-hasher]').forEach((lab) => {
     const input = lab.querySelector('textarea');
     const size = lab.querySelector('[data-input-size]');

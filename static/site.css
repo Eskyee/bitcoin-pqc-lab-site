@@ -485,6 +485,17 @@ kbd {
 .lab-warning strong { display: block; margin-bottom: var(--space-1); }
 .terminal-code-source pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
+.benchmark-body { padding: var(--space-5); }
+.benchmark-controls { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); color: var(--terminal-muted); }
+.benchmark-table-wrap { overflow-x: auto; border: 1px solid var(--terminal-border); border-radius: var(--radius-lg); }
+.benchmark-table { width: 100%; border-collapse: collapse; }
+.benchmark-table th, .benchmark-table td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--terminal-border); color: var(--terminal-text); background: transparent; text-align: left; }
+.benchmark-table thead th { color: var(--terminal-muted); font-weight: 400; }
+.benchmark-table tbody th { font-weight: 400; white-space: normal; }
+.benchmark-table tr:last-child th, .benchmark-table tr:last-child td { border-bottom: 0; }
+.benchmark-table td { white-space: nowrap; }
+.benchmark-estimate { margin: var(--space-4) 0 0 !important; color: var(--terminal-muted); }
+
 /* Documentation shell */
 .docs-shell {
   display: grid;
@@ -744,6 +755,7 @@ tr:last-child td { border-bottom: 0; }
   .terminal-actions button { flex: 1; }
   .sha-register-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sha-round-heading { align-items: flex-start; flex-direction: column; gap: var(--space-1); }
+  .benchmark-controls { align-items: stretch; flex-direction: column; }
   .hasher-body > label { flex-direction: column; gap: var(--space-1); }
   .nibble-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   .nibble-grid span { aspect-ratio: auto; min-height: 32px; }

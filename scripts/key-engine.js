@@ -122,4 +122,16 @@ function deriveAddress(publicHex) {
   };
 }
 
-globalThis.PqcKeyEngine = Object.freeze({ generateSecret, derivePublic, traceSha256, deriveAddress });
+function hashBytes(input) {
+  return sha256(input);
+}
+
+function traceDigest(publicHex) {
+  let digest = '';
+  for (const step of traceSha256(publicHex)) {
+    if (step.digest) digest = step.digest;
+  }
+  return digest;
+}
+
+globalThis.PqcKeyEngine = Object.freeze({ generateSecret, derivePublic, traceSha256, deriveAddress, hashBytes, traceDigest });

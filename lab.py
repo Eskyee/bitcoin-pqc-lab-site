@@ -85,6 +85,20 @@ def live_hasher(instance):
 </div></div>'''
 
 
+def performance_lab():
+    return '''<div class="terminal-window benchmark-terminal" data-benchmark>
+<div class="terminal-titlebar"><div class="terminal-dots" aria-hidden="true"><span></span><span></span><span></span></div><span>benchmark — this device · fixed 33-byte input</span><span class="terminal-local">NO ANIMATION</span></div>
+<div class="benchmark-body"><p class="terminal-command"><span>lab$</span> measure --median-of 5 --warmup</p>
+<div class="benchmark-controls"><span data-benchmark-status aria-live="polite">Ready to measure local JavaScript execution</span><button type="button" class="terminal-generate" data-benchmark-run>Measure this device</button></div>
+<div class="benchmark-table-wrap"><table class="benchmark-table"><thead><tr><th>Operation</th><th>Median time</th><th>Operations / second</th></tr></thead><tbody>
+<tr><th scope="row">secp256k1 derive + serialize</th><td data-bench-key-time>—</td><td data-bench-key-rate>—</td></tr>
+<tr><th scope="row">SHA-256 · 33 bytes</th><td data-bench-hash-time>—</td><td data-bench-hash-rate>—</td></tr>
+<tr><th scope="row">HASH160 + Base58Check</th><td data-bench-address-time>—</td><td data-bench-address-rate>—</td></tr>
+<tr><th scope="row">64-round trace + verify</th><td data-bench-trace-time>—</td><td data-bench-trace-rate>—</td></tr>
+</tbody></table></div>
+<p class="benchmark-estimate" data-preimage-estimate>After the SHA-256 measurement, compare its rate with the generic 2^256 preimage-search space.</p></div></div>'''
+
+
 def home_key_lab():
     return f'''<section class="home-key-lab" aria-labelledby="key-lab-preview-title"><div class="home-key-layout"><div class="home-key-copy"><div class="badge"><span class="status-dot"></span>Interactive deep dive</div><h2 id="key-lab-preview-title">Peeling back the layers.</h2><p>Explore the math that secures the network. Press Start to generate a fresh local key and watch its real 64-round SHA-256 computation, from bytes and bits to HASH160 and Base58Check.</p><a class="button button-secondary" href="/docs/key-lab.html">Open the complete lab</a></div>{key_pipeline('home-key')}</div></section>'''
 
@@ -111,6 +125,19 @@ uint32_t t2 = Sigma0(a) + Maj(a, b, c);
 d += t1;
 h = t1 + t2;</code></pre></div>
 <p>For our 33-byte compressed public key, only one padded block is needed. Its final eight bytes are <code>0000000000000108</code>: 264 bits, exactly 33 × 8. The same source also dispatches optimized SSE4, AVX2, and SHA-NI implementations where supported, and runs a self-test.</p>
+<h2 id="how-fast">How fast is the forward path?</h2>
+<p>Generating a scalar, deriving a public point, and hashing 33 bytes are small operations on a modern computer. Rather than publish a guessed timing, press Measure to record this browser on this device.</p>
+{performance_lab()}
+<p>These are local <strong>Noble JavaScript</strong> measurements, not Bitcoin Core benchmarks. Core can use optimized SSE4, AVX2, or SHA-NI paths where supported. The walkthrough is deliberately paced for learning; benchmark measurements exclude those presentation delays. A single hash is cheap—mining is expensive because proof-of-work difficulty requires many attempts.</p>
+<h2 id="how-long-reverse">How long the other way?</h2>
+<p>There is no single “reverse” operation. The answer depends on what an attacker can see and what they are trying to recover.</p>
+<div class="tablewrap"><table><thead><tr><th>Attacker’s target</th><th>Generic classical work</th><th>Illustration at 10<sup>12</sup> operations/s</th></tr></thead><tbody>
+<tr><td>Exposed secp256k1 public key → private scalar</td><td>About <code>2^128</code> group operations</td><td>About <code>1.1 × 10^19</code> years</td></tr>
+<tr><td>SHA-256 digest → matching preimage</td><td>About <code>2^256</code> hash attempts without a practical shortcut</td><td>About <code>3.7 × 10^57</code> years</td></tr>
+<tr><td>P2PKH HASH160 → address-matching public-key hash</td><td>About <code>2^160</code> trials; not necessarily the original key</td><td>About <code>4.6 × 10^28</code> years</td></tr>
+</tbody></table></div>
+<p>These are order-of-magnitude classical illustrations using an assumed trillion operations per second—not claims about a particular machine or forecasts. Attack costs, memory, parallelism, and implementation matter.</p>
+<p>Quantum computing changes the exposed-key problem: Shor’s algorithm targets elliptic-curve keys in polynomial time on a sufficiently capable fault-tolerant quantum computer. It is not a method for extracting a public key from a hash that has not been revealed. Idealized Grover search gives hashes only a quadratic generic speedup, still with enormous implementation costs and no defensible arrival date. See the lab’s <a href="/docs/threat-model.html">threat model</a> for sourced constraints rather than timeline guesses.</p>
 <h2 id="try-the-hasher">Try SHA-256 yourself</h2>
 <p>This hasher encodes your input as UTF-8 and uses the browser’s Web Crypto implementation. Change one character and compare the 64 hexadecimal nibbles and 256 output bits.</p>
 {live_hasher('lab-hasher')}
