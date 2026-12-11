@@ -5,5 +5,22 @@
   "installCommand": null,
   "outputDirectory": "dist",
   "cleanUrls": true,
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/INDEX",
+      "destination": "/index-page",
+      "permanent": true
+    },
+    {
+      "source": "/INDEX.html",
+      "destination": "/index-page",
+      "permanent": true
+    }
+  ]
 }
