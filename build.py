@@ -104,7 +104,7 @@ NAV = [
     ("Start", [("Tour (60s)", "TOUR.html"), ("Index", "index-page.html"), ("FAQ", "FAQ.html"), ("Progress", "PROGRESS.html")]),
     ("Threat & keys", [("Threat model", "docs/threat-model.html"), ("Address types", "docs/address-types.html"), ("Key history", "docs/bitcoin-key-history.html"), ("Satoshi vision", "docs/satoshi-vision.html")]),
     ("Standards & costs", [("Standards", "docs/standards.html"), ("Fee economics", "docs/fee-economics.html"), ("Benchmarks", "research/benchmarks.html"), ("Size reproduction", "research/size-reproduction.html")]),
-    ("Deep dives", [("Schemes", "docs/schemes-deep-dive.html"), ("NIST competition", "docs/nist-competition.html"), ("Taproot vs P2MR", "docs/taproot-p2mr-deep-dive.html"), ("Signatures vs KEM", "docs/signatures-vs-kem.html"), ("Rewrite or patch?", "docs/rewrite-or-patch.html"), ("Curves & weaknesses", "docs/curves-and-weaknesses.html"), ("bk curves paper", "docs/bk-curves-and-classical-break-claims.html"), ("Other candidates", "docs/other-candidates.html")]),
+    ("Deep dives", [("Schemes", "docs/schemes-deep-dive.html"), ("NIST competition", "docs/nist-competition.html"), ("Taproot vs P2MR", "docs/taproot-p2mr-deep-dive.html"), ("Signatures vs KEM", "docs/signatures-vs-kem.html"), ("Rewrite or patch?", "docs/rewrite-or-patch.html"), ("Boards & creators", "docs/boards-and-creators.html"), ("Curves & weaknesses", "docs/curves-and-weaknesses.html"), ("bk curves paper", "docs/bk-curves-and-classical-break-claims.html"), ("Other candidates", "docs/other-candidates.html")]),
     ("Migration", [("Migration options", "docs/migration-options.html"), ("Decision paper", "docs/decision-paper.html"), ("Open questions", "docs/open-questions.html")]),
     ("Research notes", [("Mempool race", "research/mempool-race.html"), ("Inventory method", "research/inventory-method.html"), ("P2MR prototype", "research/p2mr-mldsa-prototype.html"), ("PQB survey", "research/pqb-fireblocks.html"), ("Community discussion", "research/community-discussion.html")]),
     ("Reference", [("Sources", "docs/sources.html"), ("History & references", "docs/history-and-references.html"), ("AI invitation", "docs/ai-invitation.html"), ("Contributing", "CONTRIBUTING.html")]),
@@ -157,8 +157,45 @@ footer{border-top:1px solid var(--line);color:var(--muted);padding:1.5rem 1.25re
 .cta{display:inline-flex;margin-top:1rem;background:#fff;color:#000;border-radius:999px;padding:.65rem 1.2rem;font-weight:700;text-decoration:none;min-height:44px;align-items:center}
 .cta:hover{background:#e5e5e5;text-decoration:none}
 @media (max-width:860px){.layout{grid-template-columns:1fr}aside{position:static;height:auto;max-height:38vh;border-right:0;border-bottom:1px solid var(--line)}aside nav{display:flex;flex-wrap:wrap;gap:.15rem .4rem;align-items:baseline}aside .navsec{width:100%;margin:.7rem .6rem .15rem}aside a{display:inline-block;padding:.4rem .55rem}main{padding:1.4rem 1.1rem 3rem}}
+.searchbox{display:flex;align-items:center;gap:.5rem}
+.searchbox label{font-size:.8rem;color:var(--muted)}
+.searchbox input{background:#0a0a0a;border:1px solid var(--line);border-radius:999px;color:#fff;padding:.45rem .8rem;font:inherit;min-height:40px;width:170px}
+.searchbox input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.prevnext{display:flex;justify-content:space-between;gap:1rem;margin-top:3rem;padding-top:1.2rem;border-top:1px solid var(--line);flex-wrap:wrap}
+.prevnext a{border:1px solid var(--line);border-radius:999px;padding:.55rem 1rem;text-decoration:none;color:var(--text);min-height:44px;display:inline-flex;align-items:center}
+.prevnext a:hover{background:#111}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>'''
+
+READING_ORDER = ['TOUR.html','README.html','docs/threat-model.html','docs/address-types.html','docs/bitcoin-key-history.html','docs/standards.html','docs/fee-economics.html','research/benchmarks.html','docs/nist-competition.html','docs/history-and-references.html','docs/taproot-p2mr-deep-dive.html','docs/migration-options.html','docs/decision-paper.html','docs/rewrite-or-patch.html','docs/satoshi-vision.html','docs/bk-curves-and-classical-break-claims.html','docs/schemes-deep-dive.html','docs/curves-and-weaknesses.html','docs/other-candidates.html','docs/signatures-vs-kem.html','docs/boards-and-creators.html','docs/sources.html','docs/open-questions.html']
+LABELS = {}
+for _sec, _items in NAV:
+    for _label, _href in _items:
+        LABELS[_href] = _label
+
+def prevnext(route):
+    if route not in READING_ORDER:
+        return ''
+    i = READING_ORDER.index(route)
+    prev = READING_ORDER[i-1] if i > 0 else None
+    nxt = READING_ORDER[i+1] if i+1 < len(READING_ORDER) else None
+    parts = ['<nav class="prevnext" aria-label="Reading order">']
+    parts.append(f'<a href="/{prev}">← {html.escape(LABELS.get(prev, prev.replace(".html","")))}</a>' if prev else '<span></span>')
+    parts.append(f'<a href="/{nxt}">Next: {html.escape(LABELS.get(nxt, nxt.replace(".html","")))} →</a>' if nxt else '<span></span>')
+    parts.append('</nav>')
+    return ''.join(parts)
+
+
+SEARCH_JS = """<script>
+fetch('/search-index.json').then(r=>r.json()).then(idx=>{
+  const q=new URLSearchParams(location.search).get('q')||'';
+  const box=document.getElementById('q'); if(box) box.value=q;
+  let host=document.getElementById('search-results'); if(!host){host=document.createElement('div');host.id='search-results';host.setAttribute('aria-live','polite');document.querySelector('main').appendChild(host);} if(!q) return;
+  const terms=q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hits=idx.filter(e=>terms.every(w=>(e.t+' '+e.w).includes(w))).slice(0,20);
+  host.innerHTML = hits.length ? '<h2>Results for &ldquo;'+q.replace(/</g,'')+'&rdquo;</h2><ul>'+hits.map(h=>'<li><a href="'+h.u+'">'+h.t+'</a></li>').join('')+'</ul>' : '<p>No results for &ldquo;'+q.replace(/</g,'')+'&rdquo;. Try fewer words.</p>';
+}).catch(()=>{});
+</script>"""
 
 def page(title, route, body_html, hero=''):
     return f'''<!doctype html>
@@ -172,9 +209,9 @@ def page(title, route, body_html, hero=''):
 {CSS}</head><body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar"><a class="brand" href="/index.html">bitcoin-pqc-lab</a>
-<nav aria-label="Primary"><a href="https://github.com/Eskyee/bitcoin-pqc-lab" target="_blank" rel="noreferrer">GitHub repo ↗</a><a href="https://eskystudio.space" target="_blank" rel="noreferrer">Esky Studio ↗</a></nav></header>
+<form class="searchbox" role="search" action="/index-page.html" method="get"><label for="q">Search</label><input id="q" name="q" type="search" placeholder="Search docs…" autocomplete="off" /></form><nav aria-label="Primary"><a href="https://github.com/Eskyee/bitcoin-pqc-lab" target="_blank" rel="noreferrer">GitHub repo ↗</a><a href="https://eskystudio.space" target="_blank" rel="noreferrer">Esky Studio ↗</a></nav></header>
 <div class="layout"><aside aria-label="Documentation"><nav>{sidebar(route)}</nav></aside>
-<main id="main">{hero}{body_html}
+<main id="main">{hero}{body_html}{prevnext(route)}{SEARCH_JS if route=='index-page.html' else ''}
 <p style="margin-top:3rem;color:#8b949e;font-size:.9rem">Research only — not financial advice. Nothing here is production-ready. Every number traces to <a href="/docs/sources.html">sources</a>.</p>
 </main></div>
 <footer>Synced weekly from <a href="https://github.com/Eskyee/bitcoin-pqc-lab">github.com/Eskyee/bitcoin-pqc-lab</a> · MIT · Esky Studio</footer>
@@ -218,4 +255,16 @@ for a in (content / 'assets').glob('*.svg'):
     dest.write_bytes(a.read_bytes())
 
 
-print('pages built:', count + 2)
+# search index -> dist (client-side search on index-page)
+import json as _json
+_sidx=[]
+for _mdp in sorted(content.rglob('*.md')):
+    _rel=_mdp.relative_to(content).as_posix()
+    _route='index-page.html' if _rel=='INDEX.md' else _rel[:-3]+'.html'
+    _text=_mdp.read_text(errors='ignore')
+    _title=_text.splitlines()[0].lstrip('# ').strip() if _text.splitlines() else _rel
+    _plain=re.sub(r'[^a-z0-9 ]',' ', _text.lower())
+    _words=[w for w in _plain.split() if len(w)>2]
+    _sidx.append({'t':_title,'u':'/'+_route,'w':' '.join(sorted(set(_words)))[:2000]})
+(out/'search-index.json').write_text(_json.dumps(_sidx))
+print('pages built:', count + 2, 'search entries:', len(_sidx))
