@@ -1,11 +1,8 @@
 {
-  "next_block": {
-    "sat_per_vbyte": 0
-  },
-  "six_block": {
-    "sat_per_vbyte": 0
-  },
-  "25_block": {
-    "sat_per_vbyte": 0
-  }
+  "unit": "sat/vB",
+  "source": "your own node — estimatesmartfee",
+  "generatedAt": "2026-12-11T23:24:51.458Z",
+  "next_block": null,
+  "six_block": null,
+  "25_block": null
 }
